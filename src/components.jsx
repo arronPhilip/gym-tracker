@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { formatDate, formatNumber } from './lib'
 const paths = {
   grid: <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>,
@@ -15,23 +15,47 @@ const paths = {
   download: <path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5" />,
   trash: <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />,
   edit: <><path d="m4 15-1 6 6-1L20 9l-5-5zM13 6l5 5" /></>,
+  minus: <path d="M5 12h14" />,
+  chevron: <path d="m6 9 6 6 6-6" />,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
   close: <path d="m6 6 12 12M6 18 18 6" />,
   search: <><circle cx="10" cy="10" r="6" /><path d="m15 15 6 6" /></>,
-  bolt: <path d="m13 2-9 12h7l-1 8 10-12h-7z" />,
 }
-export function Icon({ name, size = 20, ...props }) { return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{paths[name] || paths.dumbbell}</svg> }
-export function Empty({ icon = 'dumbbell', title, children, action }) { return <div className="empty"><span className="empty-icon"><Icon name={icon} size={28} /></span><h3>{title}</h3><p>{children}</p>{action}</div> }
+export function Icon({ name, size = 20, ...props }) { return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{paths[name] || paths.dumbbell}</svg> }
+export function Brand({ onClick }) { return <a className="brand" href="/" onClick={onClick}><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="0" y="11" width="26" height="4" fill="currentColor" /><rect x="4" y="1" width="6" height="24" rx="1.5" fill="var(--plate-25)" /><rect x="11" y="4" width="5" height="18" rx="1.5" fill="var(--plate-15)" /><rect x="17" y="7.5" width="4" height="11" rx="1.5" fill="var(--plate-10)" /></svg>GymTrack</a> }
+export function Empty({ title, children, action }) { return <div className="empty"><h3>{title}</h3><p>{children}</p>{action}</div> }
 export function Modal({ title, children, onClose }) {
   const ref = useRef(null); const titleId = useId()
   useEffect(() => { const dialog = ref.current; dialog.showModal(); return () => dialog.close() }, [])
   return <dialog ref={ref} aria-labelledby={titleId} onCancel={(e) => { e.preventDefault(); onClose() }} onClick={(e) => { if (e.target === ref.current) onClose() }}><div className="modal-head"><h2 id={titleId}>{title}</h2><button className="icon-button" aria-label="Close dialog" onClick={onClose}><Icon name="close" /></button></div>{children}</dialog>
 }
-export function Chart({ points, unit = 'kg', label = 'Progress' }) {
-  const id = useId().replaceAll(':', '')
-  if (!points.length) return <Empty icon="chart" title="Your progress starts here">Log a completed set to see your progress.</Empty>
-  const width = 700, height = 220, pad = 34
-  const values = points.map((p) => p.value); const min = Math.max(0, Math.min(...values) - Math.max(2, Math.max(...values) * .08)); const max = Math.max(...values) + Math.max(2, Math.max(...values) * .08)
-  const positions = points.map((p, i) => ({ x: points.length === 1 ? width / 2 : pad + i * (width - 2 * pad) / (points.length - 1), y: height - pad - (p.value - min) / (max - min) * (height - 2 * pad) }))
-  const line = positions.map((p, i) => `${i ? 'L' : 'M'}${p.x},${p.y}`).join(' ')
-  return <div className="chart"><svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${label}: ${points.map((p) => `${formatDate(p.date)} ${formatNumber(p.value)} ${unit}`).join('; ')}`}><defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#b9f587" stopOpacity=".2" /><stop offset="100%" stopColor="#b9f587" stopOpacity="0" /></linearGradient></defs>{[0, .5, 1].map((fraction) => { const y = pad + fraction * (height - 2 * pad); return <g key={fraction}><line x1={pad} x2={width - pad} y1={y} y2={y} stroke="#2c342e" strokeDasharray="4 6" /><text x={pad} y={y - 7} fill="#88988e" fontSize="11">{formatNumber(max - fraction * (max - min))} {unit}</text></g> })}<path d={`${line} L${positions.at(-1).x},${height - pad} L${positions[0].x},${height - pad} Z`} fill={`url(#${id})`} /><path d={line} fill="none" stroke="#b9f587" strokeWidth="3" />{positions.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="4" fill="#b9f587"><title>{formatDate(points[i].date)}: {formatNumber(points[i].value)} {unit}</title></circle>)}</svg><div className="chart-dates"><span>{formatDate(points[0].date)}</span><span>{formatDate(points.at(-1).date)}</span></div>{points.length === 1 && <p className="hint">One entry so far. More sessions will reveal your trend.</p>}</div>
+const DAY = 86400000
+const time = (date) => new Date(`${date}T12:00:00`).getTime()
+const shortDate = (date) => new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+function niceTicks(low, high) {
+  const rough = (high - low) / 3; const power = 10 ** Math.floor(Math.log10(rough)); const step = [1, 2, 2.5, 5, 10].map((n) => n * power).find((n) => n >= rough)
+  const ticks = []; for (let value = Math.max(0, Math.floor(low / step) * step); value < high + step; value += step) ticks.push(value)
+  return ticks
+}
+export function Chart({ points, unit = 'kg', label = 'Progress', height = 250, empty = 'Complete a set to start this chart.' }) {
+  const box = useRef(null); const [width, setWidth] = useState(0); const [active, setActive] = useState(null)
+  useEffect(() => { const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width)); observer.observe(box.current); return () => observer.disconnect() }, [])
+  if (!points.length) return <div ref={box} className="chart-empty" style={{ minHeight: height }}><p>{empty}</p></div>
+  const values = points.map((p) => p.value); const spread = Math.max(...values) - Math.min(...values) || Math.max(4, values[0] * .1)
+  const ticks = niceTicks(Math.max(0, Math.min(...values) - spread * .1), Math.max(...values) + spread * .1)
+  const left = 44, right = 20, top = 34, bottom = 30; const low = ticks[0], high = ticks.at(-1)
+  const start = time(points[0].date), span = Math.max(DAY, time(points.at(-1).date) - start)
+  const spots = points.map((p) => ({ ...p, x: points.length === 1 ? (left + width - right) / 2 : left + (time(p.date) - start) / span * (width - left - right), y: top + (high - p.value) / (high - low) * (height - top - bottom) }))
+  const shown = spots[active ?? spots.length - 1] || spots.at(-1)
+  function follow(event) { const x = event.clientX - box.current.getBoundingClientRect().left; setActive(spots.reduce((best, spot, index) => Math.abs(spot.x - x) < Math.abs(spots[best].x - x) ? index : best, 0)) }
+  const anchor = shown.x > width - 90 ? 'end' : shown.x < 110 ? 'start' : 'middle'
+  return <div className="chart" ref={box} style={{ minHeight: height }}>{width > 0 && <svg width={width} height={height} role="img" aria-label={`${label}: ${points.map((p) => `${formatDate(p.date)} ${formatNumber(p.value)} ${unit}`).join('; ')}`} onPointerMove={follow} onPointerDown={follow} onPointerLeave={() => setActive(null)}>
+    {ticks.map((tick) => { const y = top + (high - tick) / (high - low) * (height - top - bottom); return <g key={tick}><line x1={left} x2={width - right} y1={y} y2={y} className="chart-grid" /><text x={left - 10} y={y + 4} textAnchor="end">{formatNumber(tick)}</text></g> })}
+    <path d={spots.map((spot, index) => `${index ? 'L' : 'M'}${spot.x},${spot.y}`).join(' ')} className="chart-line" />
+    {spots.length <= 30 && spots.map((spot) => <circle key={spot.date} cx={spot.x} cy={spot.y} r="3" className="chart-dot" />)}
+    {active !== null && <line x1={shown.x} x2={shown.x} y1={top} y2={height - bottom} className="chart-guide" />}
+    <circle cx={shown.x} cy={shown.y} r="6.5" className="chart-active" />
+    <text x={anchor === 'end' ? shown.x + 7 : anchor === 'start' ? shown.x - 7 : shown.x} y={Math.max(14, shown.y - 16)} textAnchor={anchor} className="chart-value">{formatNumber(shown.value)} {unit}{active !== null ? `, ${shortDate(shown.date)}` : ''}</text>
+    <text x={spots.length === 1 ? spots[0].x : left} y={height - 6} textAnchor={spots.length === 1 ? 'middle' : 'start'}>{shortDate(points[0].date)}</text>{points.length > 1 && <text x={width - right} y={height - 6} textAnchor="end">{shortDate(points.at(-1).date)}</text>}
+  </svg>}</div>
 }

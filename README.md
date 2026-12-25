@@ -1,6 +1,6 @@
 # GymTrack
 
-A Google-authenticated, multi-user workout website built with React + Vite, Express and MongoDB. Modern charcoal/green design with responsive desktop, tablet and narrow-screen layouts.
+A Google-authenticated, multi-user workout website built with React + Vite, Express and MongoDB. Every weight is drawn on the equipment it belongs to: barbell lifts show the plates to load on each side, in standard plate colours. Works on phone, tablet and desktop, and follows the device's light or dark setting.
 
 ## Live app
 
@@ -38,6 +38,7 @@ Then privately create `server/.env` from the example before starting.
 - Recoverable, per-account encrypted active workout draft in this browser's local storage. Refresh and choose Resume your workout.
 - Exercise suggestions and custom exercise names; add/remove sets and exercises.
 - Reusable routines with target sets, reps and weights; create/edit/delete/start a routine.
+- Plate breakdown for barbell exercises, assuming a 20 kg bar and plates from 25 kg down to 1.25 kg. Dumbbell, machine and unrecognised exercises get a simple drawing with no plate advice.
 - Rest timers for 60/90/120 seconds, add 30 seconds, and dismiss.
 - Searchable session history, detailed set breakdown, editing, and confirmed deletion.
 - Daily heaviest-set charts, heaviest-set personal records and approximate Epley one-rep-max estimates.

@@ -1,7 +1,10 @@
-export const today = () => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}` }
+export const localDate = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+export const today = () => localDate(new Date())
 export const uid = () => crypto.randomUUID()
 export const key = (name) => name.trim().toLocaleLowerCase()
 export const formatNumber = (value) => new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 }).format(value)
+/** Zero means a bodyweight or unweighted exercise. */
+export const formatLoad = (weight) => weight > 0 ? `${formatNumber(weight)} kg` : 'Bodyweight'
 export const formatDate = (value) => new Date(`${value}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 export const newSet = (source = {}) => ({ id: uid(), reps: source.reps ?? 10, weight: source.weight ?? 0, completed: false })
 export const newExercise = (name = '') => ({ id: uid(), name, sets: [newSet(), newSet(), newSet()] })

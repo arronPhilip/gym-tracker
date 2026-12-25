@@ -75,7 +75,7 @@ export function WorkoutEditor({ value, onChange, onSave, routine = false, person
         </div>
         {(best || known || !exercise.name) && <div className="exercise-info">
           {best && <p>Best set: {formatLoad(best.weight)} × {best.reps}</p>}
-          {known && <button type="button" className="link" aria-label={`Watch ${known.name} video`} onClick={() => onVideo(known)}><Icon name="play" size={16} /> Watch video</button>}
+          {known && <button type="button" className="link" aria-label={`Watch ${known.name} demo`} onClick={() => onVideo(known)}><Icon name="play" size={16} /> Watch demo</button>}
           {!exercise.name && <button type="button" className="link" onClick={() => setPicking(exercise.id)}>Choose from the library</button>}
         </div>}
         <div className="sets">{exercise.sets.map((set, setIndex) => {

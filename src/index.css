@@ -288,6 +288,21 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance:
 .picker strong, .picker small { display: block; }
 .picker-custom { width: 100%; margin-top: 14px; white-space: normal; overflow-wrap: anywhere; }
 .video { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; background: #0b0d0f; }
+.demo-tabs { justify-content: flex-start; margin-bottom: 14px; }
+.only-3d { display: flex; align-items: center; gap: 10px; width: fit-content; min-height: 32px; margin: 0; cursor: pointer; }
+.only-3d input { width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--action); }
+.mannequin { position: relative; border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 50% 38%, #333b41, #15191c 78%); color: #e6eaec; }
+.mannequin canvas { display: block; width: 100%; height: min(54dvh, 480px); cursor: grab; touch-action: pan-y; }
+.mannequin canvas:active { cursor: grabbing; }
+.mannequin > [role=status] { position: absolute; inset: 0 0 auto; padding-top: min(25dvh, 220px); text-align: center; color: inherit; pointer-events: none; }
+.mannequin-controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 14px 0; }
+.mannequin-controls button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 8px; background: #3a4349; color: #fff; font-size: .9375rem; }
+.mannequin-controls [aria-pressed=true] { background: #f1f3f4; color: #14171a; }
+.mannequin-controls button:focus-visible { outline-color: #fff; outline-offset: -4px; }
+.mannequin-controls [aria-pressed=true]:focus-visible { outline-color: #14171a; }
+.mannequin-note { padding: 12px 14px 14px; color: #c9d0d4; font-size: .9375rem; }
+.mannequin-note i { display: inline-block; width: 11px; height: 11px; margin-right: 8px; border-radius: 50%; background: #e0524b; }
+.mannequin-failed { padding: 32px 20px; border-radius: 10px; background: var(--floor); }
 .video-facts { margin-top: 14px; }
 .video-facts strong { display: block; color: var(--ink); }
 
@@ -421,6 +436,9 @@ dialog p { color: var(--muted); overflow-wrap: anywhere; }
   .session-details { padding: 0 0 20px; }
   .session-details > div:not(.actions) { grid-template-columns: minmax(0, 1fr); }
   .library { grid-template-columns: 1fr 1fr; gap: 20px 12px; }
+  .mannequin canvas { height: min(46dvh, 400px); }
+  .mannequin-controls { gap: 6px; padding: 12px 10px 0; }
+  .mannequin-controls button { gap: 6px; padding: 0 11px; }
   dialog { padding: 18px; }
   .routines article { padding: 18px 16px; }
   .routines li { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; }

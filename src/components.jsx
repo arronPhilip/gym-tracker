@@ -16,6 +16,8 @@ const paths = {
   trash: <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />,
   edit: <><path d="m4 15-1 6 6-1L20 9l-5-5zM13 6l5 5" /></>,
   play: <path d="M8 5v14l11-7z" fill="currentColor" />,
+  pause: <path d="M8 5v14M16 5v14" strokeWidth="3.2" />,
+  turn: <path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5" />,
   minus: <path d="M5 12h14" />,
   chevron: <path d="m6 9 6 6 6-6" />,
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,

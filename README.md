@@ -39,6 +39,7 @@ Then privately create `server/.env` from the example before starting.
 - Exercise suggestions and custom exercise names; add/remove sets and exercises.
 - Reusable routines with target sets, reps and weights; create/edit/delete/start a routine.
 - Exercise library with 91 exercises by muscle group, each with a short demonstration video from PureGym or Renaissance Periodization, played by YouTube's embedded player. The list is in `src/exercises.js`; a video its owner removes stops playing, and its YouTube link can be replaced there.
+- Animated 3D mannequin for 50 of those exercises, with pause, slow motion, turning and the main muscles in red. The movements are calculated in `src/mannequin/poses.js` and drawn with three.js, which is downloaded only when a mannequin is opened. They were written for this project and have not been checked by a trainer.
 - Plate breakdown for barbell exercises, assuming a 20 kg bar and plates from 25 kg down to 1.25 kg. Dumbbell, machine and unrecognised exercises get a simple drawing with no plate advice.
 - Rest timers for 60/90/120 seconds, add 30 seconds, and dismiss.
 - Searchable session history, detailed set breakdown, editing, and confirmed deletion.

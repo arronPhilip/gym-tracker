@@ -1,3 +1,5 @@
+import { findExercise } from './exercises.js'
+
 // How a weight looks in the gym: which plates go on the bar, and which equipment an exercise uses.
 export const BAR_KG = 20
 export const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25]
@@ -24,7 +26,10 @@ const BARBELL = /barbell|bench press|squat|deadlift|overhead press|military pres
 
 /** Exercises we can't place are drawn as a weight stack, which makes no claim about plates. */
 export function equipment(name = '', weight = 0) {
-  if (!(Number(weight) > 0)) return 'body'
+  const known = findExercise(name)?.equipment
+  if (known === 'bar') return 'bar'
+  if (!(Number(weight) > 0)) return known === 'body' ? 'body' : 'none'
+  if (known) return known === 'dumbbell' ? 'dumbbell' : 'stack'
   if (DUMBBELL.test(name)) return 'dumbbell'
   if (MACHINE.test(name)) return 'stack'
   return BARBELL.test(name) ? 'bar' : 'stack'
@@ -33,6 +38,7 @@ export function equipment(name = '', weight = 0) {
 /** One line under a barbell drawing, or an empty string for other equipment. */
 export function loadCaption(name, weight) {
   if (equipment(name, weight) !== 'bar') return ''
+  if (!(weight > 0)) return ''
   if (weight < BAR_KG) return `Lighter than a ${BAR_KG} kg bar`
   const { plates, rest } = platesPerSide(weight)
   if (!plates.length) return `Empty ${BAR_KG} kg bar`

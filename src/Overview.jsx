@@ -64,7 +64,7 @@ export function Overview({ sessions, routines, bodyweights, personalRecords, dra
       <div><dt>Sessions logged</dt><dd>{logged.length}</dd></div>
       <div><dt>Total volume</dt><dd>{formatNumber(sessions.reduce((sum, s) => sum + volume(s), 0))} kg</dd></div>
       <div><dt>Exercises tracked</dt><dd>{personalRecords.length}</dd></div>
-      <div><dt>Bodyweight</dt><dd>{latestWeight ? `${formatNumber(latestWeight.weight)} kg` : <button className="link" onClick={() => onPage('bodyweight')}><Icon name="plus" size={18} /> Add</button>}</dd></div>
+      <div><dt>Bodyweight</dt><dd><button className="link" onClick={() => onPage('bodyweight')}>{latestWeight ? `${formatNumber(latestWeight.weight)} kg` : <><Icon name="plus" size={18} /> Add</>}</button></dd></div>
     </dl>
   </>
 }

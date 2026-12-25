@@ -19,6 +19,7 @@ test('empty, light and invalid weights load no plates', () => {
 test('repeated plates are grouped', () => { assert.equal(describePlates([25, 25, 10]), '2 × 25 + 10') })
 test('plates are only suggested for barbell exercises', () => {
   assert.equal(equipment('Barbell bench press', 60), 'bar'); assert.equal(equipment('Incline dumbbell press', 24), 'dumbbell')
-  assert.equal(equipment('Lat pulldown', 55), 'stack'); assert.equal(equipment('Pull-up', 0), 'body')
+  assert.equal(equipment('Lat pulldown', 55), 'stack'); assert.equal(equipment('Pull-up', 0), 'body'); assert.equal(equipment('Push-up', 0), 'none')
+  assert.equal(equipment('Hack squat', 80), 'stack'); assert.equal(equipment('goblet squat ', 24), 'dumbbell'); assert.equal(equipment('Squat', 0), 'bar')
   assert.equal(equipment('My own exercise', 40), 'stack'); assert.equal(loadCaption('Lat pulldown', 55), '')
 })

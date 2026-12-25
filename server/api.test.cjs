@@ -97,3 +97,11 @@ test('logout revokes the session and session cookies are HttpOnly and SameSite',
   assert.equal((await api('auth/logout', 'POST', {}, {}, identity)).status, 200);
   assert.equal((await api('routines', 'GET', undefined, {}, identity)).status, 401);
 });
+test('production content policy allows exercise videos and nothing broader', async () => {
+  const live = createApp(memoryStore(), { production: true, origin: 'https://gymtrack.example', auth: { clientId, store: memoryAuthStore() } }).listen(0, '127.0.0.1');
+  await new Promise(resolve => live.once('listening', resolve));
+  try {
+    const policy = (await fetch(`http://127.0.0.1:${live.address().port}/api/health`)).headers.get('content-security-policy');
+    assert.match(policy, /frame-src https:\/\/accounts\.google\.com https:\/\/www\.youtube-nocookie\.com;/); assert.match(policy, /img-src 'self' data: https:\/\/i\.ytimg\.com;/); assert.match(policy, /default-src 'self';/);
+  } finally { await new Promise(resolve => live.close(resolve)); }
+});

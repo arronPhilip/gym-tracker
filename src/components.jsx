@@ -15,6 +15,7 @@ const paths = {
   download: <path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5" />,
   trash: <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />,
   edit: <><path d="m4 15-1 6 6-1L20 9l-5-5zM13 6l5 5" /></>,
+  play: <path d="M8 5v14l11-7z" fill="currentColor" />,
   minus: <path d="M5 12h14" />,
   chevron: <path d="m6 9 6 6 6-6" />,
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
@@ -24,10 +25,10 @@ const paths = {
 export function Icon({ name, size = 20, ...props }) { return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{paths[name] || paths.dumbbell}</svg> }
 export function Brand({ onClick }) { return <a className="brand" href="/" onClick={onClick}><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="0" y="11" width="26" height="4" fill="currentColor" /><rect x="4" y="1" width="6" height="24" rx="1.5" fill="var(--plate-25)" /><rect x="11" y="4" width="5" height="18" rx="1.5" fill="var(--plate-15)" /><rect x="17" y="7.5" width="4" height="11" rx="1.5" fill="var(--plate-10)" /></svg>GymTrack</a> }
 export function Empty({ title, children, action }) { return <div className="empty"><h3>{title}</h3><p>{children}</p>{action}</div> }
-export function Modal({ title, children, onClose }) {
+export function Modal({ title, children, onClose, wide = false }) {
   const ref = useRef(null); const titleId = useId()
   useEffect(() => { const dialog = ref.current; dialog.showModal(); return () => dialog.close() }, [])
-  return <dialog ref={ref} aria-labelledby={titleId} onCancel={(e) => { e.preventDefault(); onClose() }} onClick={(e) => { if (e.target === ref.current) onClose() }}><div className="modal-head"><h2 id={titleId}>{title}</h2><button className="icon-button" aria-label="Close dialog" onClick={onClose}><Icon name="close" /></button></div>{children}</dialog>
+  return <dialog ref={ref} className={wide ? 'is-wide' : undefined} aria-labelledby={titleId} onCancel={(e) => { e.preventDefault(); onClose() }} onClick={(e) => { if (e.target === ref.current) onClose() }}><div className="modal-head"><h2 id={titleId}>{title}</h2><button type="button" className="icon-button" aria-label="Close dialog" onClick={onClose}><Icon name="close" /></button></div>{children}</dialog>
 }
 const DAY = 86400000
 const time = (date) => new Date(`${date}T12:00:00`).getTime()

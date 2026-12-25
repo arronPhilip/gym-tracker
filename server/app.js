@@ -20,7 +20,7 @@ function createApp(store, options = {}) {
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
     if (production) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-      res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com; connect-src 'self' https://accounts.google.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+      res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com https://www.youtube-nocookie.com; connect-src 'self' https://accounts.google.com; img-src 'self' data: https://i.ytimg.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
     }
     const origin = req.headers.origin;
     if (origin && !origins.includes(origin)) return res.status(403).json({ message: 'This request origin is not allowed.' });

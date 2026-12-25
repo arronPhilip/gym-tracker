@@ -69,6 +69,7 @@ function Stack({ id, weight }) {
 export function Load({ name = '', weight = 0, plates, end = false, labels = false, className = '' }) {
   const id = useId().replaceAll(':', '')
   const kind = plates ? 'bar' : equipment(name, weight)
+  if (kind === 'none') return null
   const wide = kind === 'bar' || kind === 'body'
   const viewBox = wide ? (end ? '1640 5 600 490' : '0 0 2260 500') : (end ? '590 0 480 248' : '0 0 1130 250')
   return <svg className={`load ${className}`} viewBox={viewBox} aria-hidden="true">
@@ -76,6 +77,6 @@ export function Load({ name = '', weight = 0, plates, end = false, labels = fals
     {kind === 'bar' && <Bar id={id} plates={plates || platesPerSide(weight).plates} labels={labels} />}
     {kind === 'dumbbell' && <Dumbbell id={id} weight={weight} />}
     {kind === 'stack' && <Stack id={id} weight={weight} />}
-    {kind === 'body' && <><rect x="0" y="228" width="2260" height="34" fill={`url(#${id}steel)`} />{[1180, 1860].map((x) => <rect key={x} x={x} y="225" width="210" height="40" rx="10" fill="var(--rubber)" />)}</>}
+    {kind === 'body' && <><rect x="0" y="228" width="2260" height="34" fill={`url(#${id}steel)`} />{[190, 820, 1230, 1860].map((x) => <rect key={x} x={x} y="225" width="210" height="40" rx="10" fill="var(--rubber)" />)}</>}
   </svg>
 }

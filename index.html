@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><link rel="icon" type="image/svg+xml" href="./favicon.svg"/><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e3e7e8"/><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111416"/><meta name="description" content="Log every set, reuse routines and see how each lift changes."/><title>GymTrack redesign preview</title><meta name="claude:search" content="Interactive preview of GymTrack, a workout log, filled with sample training data. Browse best lifts, history, routines, progress, bodyweight and an exercise library, or log a workout set by set. Weights are drawn as loaded barbells in standard plate colours."><script>{
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
+let n=0; const id=()=>(++n).toString(16).padStart(24,'0')
+const S=(w,r,k=3,done=true)=>Array.from({length:k},(_,i)=>({id:id(),weight:w,reps:Math.max(1,r-(i>1?1:0)),completed:done}))
+const plans=[
+ ['Push day',w=>[['Barbell bench press',62.5+Math.floor(w/2)*2.5,8],['Overhead press',40+Math.floor(w/3)*2.5,8],['Lateral raise',10,14],['Triceps pushdown',25+Math.floor(w/4)*5,12]]],
+ ['Pull day',w=>[['Deadlift',110+Math.floor(w*.9)*2.5,5],['Barbell row',60+Math.floor(w/3)*2.5,8],['Lat pulldown',55+Math.floor(w/4)*5,10],['Pull-up',0,8]]],
+ ['Leg day',w=>[['Squat',85+Math.floor(w*.8)*2.5,6],['Romanian deadlift',80+Math.floor(w/2)*2.5,8],['Leg curl',35+Math.floor(w/4)*5,12]]]]
+function seed(now=new Date()){
+ const mon=new Date(now); mon.setHours(12,0,0,0); mon.setDate(mon.getDate()-((mon.getDay()+6)%7)-77)
+ const sessions=[],bodyweights=[]
+ for(let w=0;w<12;w++) [0,2,4].forEach((off,i)=>{ const d=new Date(mon); d.setDate(d.getDate()+w*7+off); if(d>now||(w===4&&i===2)||(w===7&&i>0)||(w===11&&i===2))return
+  const [name,ex]=plans[i]; sessions.push({_id:id(),name,date:iso(d),notes:w===10&&i===1?'Belt on for the top sets. Grip was the limit.':'',duration:48+((w*7+i*5)%19),exercises:ex(w).map(([name,x,r])=>({id:id(),name,sets:S(x,r)}))})
+  if(i===0) bodyweights.push({_id:id(),date:iso(d),weight:+(78.4+w*.18+[.2,-.3,.1,0][w%4]).toFixed(1),createdAt:d.toISOString()}) })
+ const routines=plans.map(([name,ex])=>({_id:id(),name,notes:'',exercises:ex(11).map(([name,x,r])=>({id:id(),name,sets:S(x,r,3,false)}))}))
+ const l=new Date(mon); l.setDate(l.getDate()-9)
+ return {sessions:sessions.reverse(),routines,bodyweights:bodyweights.reverse(),legacy:[{_id:id(),exercise:'Deadlift',sets:3,reps:5,weight:100,date:l.toISOString()}]}
+}
+
+const db=seed(new Date()), legacy=db.legacy.map(w=>({_id:'legacy:'+w._id,legacy:true,name:w.exercise,date:w.date.slice(0,10),notes:'Earlier exercise log. Preserved unchanged; read-only.',duration:0,exercises:[{id:'l',name:w.exercise,sets:[0,1,2].map(i=>({id:String(i),reps:w.reps,weight:w.weight,completed:true}))}]}))
+let signedOut=false, real=window.fetch.bind(window)
+const copy=v=>JSON.parse(JSON.stringify(v))
+function api(path,method,body){
+ if(path==='auth/session'){ if(signedOut){signedOut=false;return{user:null,ready:false,csrfToken:'x'}} return{user:{id:'sample',email:'sam@example.com',name:'Sample account',draftKey:'A'.repeat(43)},ready:true,csrfToken:'x'} }
+ if(path==='auth/logout'){signedOut=true;return{}}
+ if(path==='health')return{ok:true,mode:'test'}
+ if(path==='export')return{format:'gymtrack-export-v1',units:'kg',sessions:db.sessions,routines:db.routines,bodyweights:db.bodyweights,earlierExerciseLogs:db.legacy}
+ const [type,key]=path.split('/')
+ if(type==='legacy'){legacy.length=0;return{}}
+ const list=db[type]
+ if(method==='POST'){const r={...body,_id:id(),createdAt:new Date().toISOString()};list.unshift(r);return r}
+ if(method==='PUT'){const r=list.find(x=>x._id===key);Object.assign(r,body,{_id:key});return r}
+ if(method==='DELETE'){list.splice(list.findIndex(x=>x._id===key),1);return{}}
+ return type==='sessions'?[...list,...legacy].sort((a,b)=>b.date.localeCompare(a.date)):list
+}
+window.fetch=(url,o={})=>String(url).startsWith('/api/')?Promise.resolve(new Response(JSON.stringify(copy(api(String(url).slice(5),o.method||'GET',o.body?JSON.parse(o.body):null))),{headers:{'Content-Type':'application/json'}})):real(url,o)
+}</script><style>:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}</style>  <script type="module" crossorigin src="./assets/index-BSzNsX7x.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DBChgNKE.css">
+</head><body><div id="root"></div></body></html>

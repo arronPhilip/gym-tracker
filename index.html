@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><link rel="icon" type="image/svg+xml" href="./favicon.svg"/><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e3e7e8"/><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111416"/><meta name="description" content="Log every set, reuse routines and see how each lift changes."/><title>GymTrack redesign preview</title><meta name="claude:search" content="Interactive preview of GymTrack, a workout log, filled with sample training data. Browse best lifts, history, routines, progress, bodyweight and an exercise library, or log a workout set by set. Weights are drawn as loaded barbells in standard plate colours."><script>{
+<!doctype html><html lang="en"><head><meta charset="UTF-8"/><link rel="icon" type="image/svg+xml" href="./favicon.svg"/><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e3e7e8"/><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111416"/><meta name="description" content="Log every set, reuse routines and see how each lift changes."/><title>GymTrack redesign preview</title><meta name="claude:search" content="Interactive preview of GymTrack, a workout log, filled with sample training data. Browse best lifts, history, routines, progress and bodyweight, or log a workout set by set. Weights are drawn as loaded barbells in standard plate colours."><script>{
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
 let n=0; const id=()=>(++n).toString(16).padStart(24,'0')
 const S=(w,r,k=3,done=true)=>Array.from({length:k},(_,i)=>({id:id(),weight:w,reps:Math.max(1,r-(i>1?1:0)),completed:done}))
@@ -34,6 +34,6 @@ function api(path,method,body){
  return type==='sessions'?[...list,...legacy].sort((a,b)=>b.date.localeCompare(a.date)):list
 }
 window.fetch=(url,o={})=>String(url).startsWith('/api/')?Promise.resolve(new Response(JSON.stringify(copy(api(String(url).slice(5),o.method||'GET',o.body?JSON.parse(o.body):null))),{headers:{'Content-Type':'application/json'}})):real(url,o)
-}</script><style>:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}</style>  <script type="module" crossorigin src="./assets/index-BSzNsX7x.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DBChgNKE.css">
+}</script><style>:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}</style>  <script type="module" crossorigin src="./assets/index-QVgBbhh6.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-C2KrCM7t.css">
 </head><body><div id="root"></div></body></html>

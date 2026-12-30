@@ -79,7 +79,7 @@ export function BodyMap({ sessions, action, onFind }) {
       {ranked.length > 0 && <ul className="muscle-bars">{ranked.slice(0, 6).map((muscle) => <li key={muscle}><button aria-pressed={selected === muscle} onClick={() => setSelected(selected === muscle ? null : muscle)}><span>{sentence(muscle)}</span><i aria-hidden="true"><b style={{ transform: `scaleX(${totals[muscle] / most})` }} /></i><strong>{setCount(totals[muscle])}</strong></button></li>)}</ul>}
       <div className="muscle-detail" aria-live="polite">
         {selected ? <><p><strong>{sentence(selected)}, {setCount(totals[selected])} in {days} days</strong>{from.length > 0 ? <span>From {listWords(from.map(([name]) => name.toLowerCase()))}.</span> : <span>Nothing you logged in this period works it.</span>}</p><button className="link" onClick={() => onFind(selected)}>Find exercises for {selected}</button></>
-          : ranked.length > 0 && resting.length > 0 && <p><span>Not trained in {days} days: {listWords(resting)}.</span>{unknown > 0 && <span>{sentence(setCount(unknown))} of exercises outside the library {unknown === 1 ? 'is' : 'are'} not included.</span>}</p>}
+          : ranked.length > 0 && resting.length > 0 && <p><span>{resting.length > 8 ? `${resting.length} of ${BODY.length} muscles were not trained in ${days} days.` : `Not trained in ${days} days: ${listWords(resting)}.`}</span>{unknown > 0 && <span>{sentence(setCount(unknown))} of exercises outside the library {unknown === 1 ? 'is' : 'are'} not included.</span>}</p>}
       </div>
     </div>
     <div className="body-map-figure">

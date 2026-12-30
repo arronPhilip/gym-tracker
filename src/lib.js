@@ -65,6 +65,11 @@ export function newBest(sets, best) {
   if (!best) return null
   return sets.filter((set) => set.completed && (set.weight > best.weight || (set.weight === best.weight && set.reps > best.reps))).reduce((top, set) => !top || set.weight > top.weight || (set.weight === top.weight && set.reps > top.reps) ? set : top, null)
 }
+/** Ticks a set. Later sets that still have no weight take this one's, so it is only typed once. */
+export function tickSet(sets, id, completed) {
+  const at = sets.findIndex((set) => set.id === id); const { weight } = sets[at]
+  return sets.map((set, index) => index === at ? { ...set, completed } : completed && index > at && !set.completed && !set.weight && weight > 0 ? { ...set, weight } : set)
+}
 /** An exercise given a name from the library. It starts from last time's sets only while nothing has been typed or ticked in it. */
 export function nameExercise(exercise, name, last) {
   const untouched = exercise.sets.every((set) => !set.completed && set.reps === 10 && set.weight === 0)

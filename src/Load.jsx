@@ -44,8 +44,8 @@ function Bar({ id, plates, labels }) {
   </>
 }
 
-function Dumbbell({ id, weight }) {
-  const grow = Math.min(1, weight / 50); const height = 105 + grow * 110; const width = 62 + grow * 62; const axis = 122
+function Dumbbell({ id, weight, resting }) {
+  const grow = Math.min(1, weight / 50); const height = 105 + grow * 110; const width = 62 + grow * 62; const axis = resting ? 246 - height / 2 : 122
   return <>
     <ellipse cx="830" cy={axis + height / 2 + 1} rx={width + 120} ry="9" fill={`url(#${id}shade)`} />
     <rect x="750" y={axis - 16} width="160" height="32" fill={`url(#${id}steel)`} /><rect x="762" y={axis - 16} width="136" height="32" fill={`url(#${id}knurl)`} />
@@ -71,11 +71,11 @@ export function Load({ name = '', weight = 0, plates, end = false, labels = fals
   const kind = plates ? 'bar' : equipment(name, weight)
   if (kind === 'none') return null
   const wide = kind === 'bar' || kind === 'body'
-  const viewBox = wide ? (end ? '1640 5 600 490' : '0 0 2260 500') : (end ? '590 0 480 248' : '0 0 1130 250')
-  return <svg className={`load ${className}`} viewBox={viewBox} aria-hidden="true">
+  const viewBox = wide ? (end ? '1640 5 600 490' : '0 0 2260 500') : '590 0 480 248'
+  return <svg className={`load ${wide ? '' : 'is-compact'} ${className}`} viewBox={viewBox} aria-hidden="true">
     <Gradients id={id} />
     {kind === 'bar' && <Bar id={id} plates={plates || platesPerSide(weight).plates} labels={labels} />}
-    {kind === 'dumbbell' && <Dumbbell id={id} weight={weight} />}
+    {kind === 'dumbbell' && <Dumbbell id={id} weight={weight} resting={!end} />}
     {kind === 'stack' && <Stack id={id} weight={weight} />}
     {kind === 'body' && <><rect x="0" y="228" width="2260" height="34" fill={`url(#${id}steel)`} />{[190, 820, 1230, 1860].map((x) => <rect key={x} x={x} y="225" width="210" height="40" rx="10" fill="var(--rubber)" />)}</>}
   </svg>

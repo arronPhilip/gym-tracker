@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Icon } from './components'
-import { completedSets, formatDate, formatLoad, formatNumber, key, lastTime, nameExercise, newBest, newExercise, newSet, volume } from './lib'
+import { completedSets, formatDate, formatLoad, formatNumber, key, lastTime, nameExercise, newBest, newExercise, newSet, tickSet, volume } from './lib'
 import { Load } from './Load'
 import { equipment, loadCaption } from './load'
 import { findExercise } from './exercises'
@@ -60,9 +60,11 @@ export function WorkoutEditor({ value, onChange, onSave, routine = false, sessio
     update({ exercises: picking === 'new' ? [...value.exercises, newExercise(name, lastTime(sessions, name)?.sets)] : value.exercises.map((e) => e.id === picking ? nameExercise(e, name, lastTime(sessions, name)?.sets) : e) })
     setPicking(null)
   }
+  // Enter in a field would save the whole workout. It only finishes that field.
+  function keepEditing(event) { if (event.key === 'Enter' && event.target.matches('input:not([type=checkbox])')) { event.preventDefault(); event.target.blur() } }
   function moveUp(index) { const exercises = [...value.exercises]; exercises.splice(index - 1, 2, exercises[index], exercises[index - 1]); update({ exercises }) }
   function complete(exercise, set, completed) {
-    setActiveId(exercise.id); updateSet(exercise, set.id, { completed })
+    setActiveId(exercise.id); updateExercise(exercise.id, { sets: tickSet(exercise.sets, set.id, completed) })
     if (completed && rest && !value.editingId && done + 1 < total) onRestStart(rest)
   }
   async function submit(event) {
@@ -70,7 +72,7 @@ export function WorkoutEditor({ value, onChange, onSave, routine = false, sessio
     if (!routine && !done) { setError('Tick at least one completed set before saving.'); return }
     setBusy(true); try { await onSave(value) } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
-  return <><form className="editor" onSubmit={submit}>
+  return <><form className="editor" onSubmit={submit} onKeyDown={keepEditing}>
     <div className="editor-head">
       <label className="title-field"><span>{routine ? 'Routine name' : 'Workout name'}</span><input required maxLength={100} value={value.name} onChange={(e) => update({ name: e.target.value })} placeholder="e.g. Upper body A" /></label>
       {!routine && <label>Date<input required type="date" min="1900-01-01" max="2100-12-31" value={value.date} onChange={(e) => update({ date: e.target.value })} /></label>}
@@ -112,7 +114,7 @@ export function WorkoutEditor({ value, onChange, onSave, routine = false, sessio
     <button type="button" className="button quiet add-exercise" disabled={value.exercises.length >= 30} onClick={() => setPicking('new')}><Icon name="plus" /> Add exercise</button>
     <div className="editor-notes"><label>Notes (optional)<textarea rows={3} maxLength={2000} placeholder="Anything to remember next time?" value={value.notes} onChange={(e) => update({ notes: e.target.value })} /></label>{!routine && value.editingId && <label>Duration (minutes)<input type="number" min="0" max="2880" value={value.duration} onChange={(e) => update({ duration: Number(e.target.value) })} /></label>}</div>
     {error && <div className="banner error" role="alert">{error}</div>}
-    <div className="dock">
+    <div className={`dock ${!routine && !done ? 'is-fresh' : ''}`}>
       {timer}
       <div className="dock-row">
         <p>{routine ? <><strong>{total} sets</strong><span>{value.exercises.length} {value.exercises.length === 1 ? 'exercise' : 'exercises'}</span></> : <><strong>{done} of {total} sets</strong><span>{formatNumber(volume(value))} kg volume</span></>}</p>

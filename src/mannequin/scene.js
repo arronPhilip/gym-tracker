@@ -177,13 +177,20 @@ export function createMannequin(canvas, name = '', { body: alone = false, floor:
     ray.setFromCamera(new Vector2((x - side * half) / half * 2 - 1, 1 - y / tall * 2), camera); flesh.computeBoundingSphere(); const [hit] = ray.intersectObject(body); show()
     return hit && MUSCLES[Math.floor(hit.face.a / perMuscle) % MUSCLES.length].muscle
   }
+  let sharpest = 2; let late = 17
   let shown = 0; const show = (k = shown) => { shown = k; pose(k); if (alone) drawBoth(); else draw() }
   // A phone may take the graphics memory back from a hidden tab. Draw again once it returns, also when nothing is moving.
   const restored = () => show(); canvas.addEventListener('webglcontextrestored', restored)
   return {
     show, draw, paint, pick,
-    resize(width, height) { wide = width; tall = height; aspect = (alone ? width / 2 : width) / height; camera.aspect = aspect; camera.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(width, height, false) },
+    resize(width, height) { wide = width; tall = height; aspect = (alone ? width / 2 : width) / height; camera.aspect = aspect; camera.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(sharpest, window.devicePixelRatio || 1)); renderer.setSize(width, height, false) },
     rotate(dx, dy) { yaw -= dx * 0.009; pitch = Math.min(1.1, Math.max(0.02, pitch + dy * 0.006)) },
+    /** Tells the scene how long a frame took. When frames keep coming late, it draws fewer pixels. */
+    pace(milliseconds) {
+      if (milliseconds > 250) return
+      late = late * 0.95 + milliseconds * 0.05
+      if (late > 30 && sharpest > 1) { sharpest = sharpest > 1.5 ? 1.5 : 1; late = 17; renderer.setPixelRatio(Math.min(sharpest, window.devicePixelRatio || 1)) }
+    },
     background(color) { scene.background = new Color(color) },
     dispose() { canvas.removeEventListener('webglcontextrestored', restored); scene.traverse((item) => { item.geometry?.dispose(); item.material?.dispose() }); fibres.dispose(); renderer.dispose() },
   }

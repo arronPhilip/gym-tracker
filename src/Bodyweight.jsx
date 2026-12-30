@@ -17,7 +17,7 @@ export function Bodyweight({ entries, onSave, onDelete }) {
   async function submit(event) { event.preventDefault(); setBusy(true); setError(''); try { await onSave({ date, weight: Number(weight) }, editing); reset() } catch (err) { setError(err.message) } finally { setBusy(false) } }
   return <>
     <div className="page-head"><div><h1>Bodyweight</h1>{points.length > 0 && <p>{formatNumber(points.at(-1).value)} kg on {formatDate(points.at(-1).date)}</p>}</div></div>
-    <div className="split wide-left">
+    <div className={`split wide-left ${points.length ? '' : 'is-first'}`}>
       <section>{points.length > 0 && <div className="chart-head"><p role="status">{change || (shown.length ? 'One entry, so there is no change to show yet.' : '')}</p><Choice label="Period" options={PERIODS} value={months} onChange={setMonths} /></div>}<Chart key={months} points={shown} label="Bodyweight" height={320} dated empty={points.length ? `No entries in this period. The latest is from ${formatDate(points.at(-1).date)}.` : 'Save your first entry to start this chart.'} /><p className="hint">When several entries share a date, the chart uses the newest one. All entries stay in your list.</p></section>
       <form className="weigh-in" onSubmit={submit}>
         <h2>{editing ? 'Edit entry' : 'Add an entry'}</h2>

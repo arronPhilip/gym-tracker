@@ -26,3 +26,8 @@ test('naming an exercise never replaces sets someone typed or ticked', async () 
   const blank = newExercise(); const filled = nameExercise(blank, 'Squat', last); assert.equal(filled.id, blank.id); assert.equal(filled.sets[0].weight, 100)
   for (const patch of [{ weight: 60 }, { reps: 8 }, { completed: true }]) { const touched = newExercise(); Object.assign(touched.sets[0], patch); assert.deepEqual(nameExercise(touched, 'Squat', last), { ...touched, name: 'Squat' }) }
 })
+test('ticking a set gives its weight to later sets that have none', async () => {
+  const { tickSet } = await import('./lib.js'); const set = (id, weight, completed = false) => ({ id, weight, reps: 8, completed })
+  assert.deepEqual(tickSet([set('a', 0), set('b', 40), set('c', 0), set('d', 30), set('e', 0, true)], 'b', true).map((s) => [s.weight, s.completed]), [[0, false], [40, true], [40, false], [30, false], [0, true]])
+  assert.deepEqual(tickSet([set('a', 40, true), set('b', 0)], 'a', false).map((s) => [s.weight, s.completed]), [[40, false], [0, false]])
+})

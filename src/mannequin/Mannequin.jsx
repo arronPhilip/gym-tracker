@@ -30,6 +30,7 @@ export function Mannequin({ name }) {
     const step = (now) => {
       // A hidden tab stops asking for frames, so never jump ahead by more than a moment.
       phase.current = (phase.current + Math.min(100, now - (last ?? now)) / 1000 / repSeconds(name) * (slow ? 0.4 : 1)) % 1
+      if (last) figure.current?.pace(now - last)
       last = now; redraw(); frame = requestAnimationFrame(step)
     }
     frame = requestAnimationFrame(step)

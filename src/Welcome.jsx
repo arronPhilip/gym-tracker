@@ -57,6 +57,7 @@ function Lifter({ name, label, floor, image }) {
     if (state !== 'ready' || !playing || !onScreen) return
     let last; let frame; let time = 0; let swayed = 0
     const step = (now) => {
+      if (last) figure.current?.pace(now - last)
       const passed = Math.min(100, now - (last ?? now)) / 1000; last = now; time += passed
       phase.current = (phase.current + passed / repSeconds(name)) % 1
       // The view drifts a little to each side, so the figure reads as solid.

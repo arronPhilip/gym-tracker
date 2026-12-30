@@ -6,22 +6,11 @@ import { Load } from './Load'
 import { BAR_KG, describePlates, loadCaption, PLATES } from './load'
 import { Body } from './BodyMap'
 import { Field } from './Workout'
-import { progressAt, repSeconds } from './mannequin/poses'
+import { reducedMotion, TURN, useMotion, useSeen } from './mannequin/motion'
+import { moment, repSeconds } from './mannequin/poses'
 import { BODY, FULL_WEEK, levelsFor, muscles, muscleSets } from './works'
 import still from './welcome-still.webp'
 import './welcome.css'
-
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-/** True while the element is within `margin` of the window. With `once` it stays true after the first time. */
-function useSeen(ref, margin = '0px', once = false) {
-  const [seen, setSeen] = useState(false)
-  useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => { setSeen(entry.isIntersecting); if (once && entry.isIntersecting) observer.disconnect() }, { rootMargin: margin })
-    observer.observe(ref.current); return () => observer.disconnect()
-  }, [ref, margin, once])
-  return seen
-}
 
 // Enough pixels to look sharp without slowing down large screens.
 const MOST_PIXELS = 2600000
@@ -30,22 +19,31 @@ const MOST_PIXELS = 2600000
  * `image` is shown until the 3D is ready and stays when it can't be shown.
  */
 function Lifter({ name, label, floor, image }) {
-  const box = useRef(null); const figure = useRef(null); const phase = useRef(0); const grab = useRef(null)
+  const box = useRef(null); const figure = useRef(null); const time = useRef({ phase: 0, seconds: 0, sway: 0 })
   const near = useSeen(box, '50%'); const onScreen = useSeen(box)
   const [drawn, setDrawn] = useState(null); const [playing, setPlaying] = useState(() => !reducedMotion())
   const state = drawn?.name === name ? drawn.state : 'loading'
+  const motion = useMotion(figure, {
+    running: state === 'ready' && playing && onScreen,
+    draw(passed) {
+      const at = time.current; at.seconds += passed; at.phase = (at.phase + passed / repSeconds(name)) % 1
+      // The view drifts a little to each side, so the figure reads as solid.
+      const sway = 0.23 * Math.sin(at.seconds * 0.45); figure.current?.drift(at.sway - sway); at.sway = sway
+      const { k, life } = moment(name, at.phase, at.seconds); figure.current?.show(k, life)
+    },
+  })
 
   useEffect(() => {
     if (!near) return
     let stopped = false; let observer; let made; const holder = box.current; const canvas = document.createElement('canvas'); holder.prepend(canvas)
-    phase.current = reducedMotion() && !image ? 0.25 : 0
+    time.current = { phase: reducedMotion() && !image ? 0.25 : 0, seconds: 0, sway: 0 }
     import('./mannequin/scene.js').then(({ createMannequin }) => {
       if (stopped) return
       made = createMannequin(canvas, name, { floor }); figure.current = made
       const fit = () => {
         const { clientWidth: width, clientHeight: height } = holder; if (!width || !height) return
         const sharp = Math.min(2, window.devicePixelRatio || 1); const scale = Math.min(1, Math.sqrt(MOST_PIXELS / (width * height)) / sharp)
-        made.resize(width * scale, height * scale); made.show(progressAt(phase.current, name))
+        made.resize(width * scale, height * scale); const { k, life } = moment(name, time.current.phase, time.current.seconds); made.show(k, life)
       }
       observer = new ResizeObserver(fit); observer.observe(holder); fit(); setDrawn({ name, state: 'ready' })
     }).catch(() => { if (!stopped) setDrawn({ name, state: 'failed' }) })
@@ -53,32 +51,14 @@ function Lifter({ name, label, floor, image }) {
     return () => { stopped = true; observer?.disconnect(); made?.dispose(); if (made) canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); canvas.remove(); figure.current = null; setDrawn(null) }
   }, [near, name, floor, image])
 
-  useEffect(() => {
-    if (state !== 'ready' || !playing || !onScreen) return
-    let last; let frame; let time = 0; let swayed = 0
-    const step = (now) => {
-      if (last) figure.current?.pace(now - last)
-      const passed = Math.min(100, now - (last ?? now)) / 1000; last = now; time += passed
-      phase.current = (phase.current + passed / repSeconds(name)) % 1
-      // The view drifts a little to each side, so the figure reads as solid.
-      const sway = 26 * Math.sin(time * 0.45); figure.current?.rotate(sway - swayed, 0); swayed = sway
-      figure.current?.show(progressAt(phase.current, name)); frame = requestAnimationFrame(step)
-    }
-    frame = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(frame)
-  }, [state, playing, onScreen, name])
-
-  function turn(dx, dy = 0) { figure.current?.rotate(dx, dy); if (!playing) figure.current?.show() }
-  function drag(event) { if (!grab.current) return; turn(event.clientX - grab.current[0], event.clientY - grab.current[1]); grab.current = [event.clientX, event.clientY] }
-  const drop = () => { grab.current = null }
   return <div className={`lifter is-${state}`}>
-    <div className="lifter-view" ref={box} role="img" aria-label={label} onPointerDown={(e) => { grab.current = [e.clientX, e.clientY]; e.currentTarget.setPointerCapture(e.pointerId) }} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop}>
+    <div className="lifter-view" ref={box} role="img" aria-label={label} {...motion.handlers}>
       {image && <img src={image} alt="" width="1500" height="1000" />}
     </div>
     {!image && state !== 'ready' && <p role="status">{state === 'failed' ? 'The 3D mannequin could not be shown on this device.' : 'Loading the mannequin…'}</p>}
     {state !== 'failed' && <div className="lifter-controls">
       <button type="button" disabled={state !== 'ready'} onClick={() => setPlaying(!playing)}><Icon name={playing ? 'pause' : 'play'} size={18} />{playing ? 'Pause' : 'Play'}</button>
-      <button type="button" disabled={state !== 'ready'} onClick={() => turn(-Math.PI / 4 / 0.009)}><Icon name="turn" size={18} />Turn</button>
+      <button type="button" disabled={state !== 'ready'} onClick={() => motion.turn(TURN)}><Icon name="turn" size={18} />Turn</button>
     </div>}
   </div>
 }

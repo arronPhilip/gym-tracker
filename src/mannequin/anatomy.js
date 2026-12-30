@@ -77,33 +77,37 @@ function halfway(rest, now) {
 }
 /** Where each part of one side of the body is and which way it faces. */
 export function frames(pose, limb) {
-  const { side } = limb; const out = [0, 0, side]; const spine = unit([pose.waist[0] - pose.hip[0], pose.waist[1] - pose.hip[1], 0]); const up = [...pose.up, 0]
-  const pelvis = [[spine[1], -spine[0], 0], spine, out], chest = [pose.facing, up, pose.across.map((value) => value * side)]
+  const { side } = limb; const mirror = ([front, up, out]) => [front, up, out.map((value) => value * side)]; const pelvis = mirror(pose.pelvis), chest = mirror(pose.chest)
   // The hinge of the knee and elbow gives every limb part its front, even when the limb is straight.
   const limbParts = (root, joint, end, bend) => { const hinge = unit(cross(between(root, end), bend)); return [[root, joint], [joint, end]].map(([from, to]) => { const along = between(from, to); return [unit(cross(hinge, along)), along, hinge.map((value) => value * side)] }) }
   const [thigh, shin] = limbParts(limb.hip, limb.knee, limb.ankle, limb.kneeSide); const [arm, forearm] = limbParts(limb.shoulder, limb.elbow, limb.hand, limb.elbowSide.map((value) => -value))
   const down = ([front, along, away]) => [front, along.map((value) => -value), away]
   return {
-    pelvis: [[...pose.hip, 0], ...pelvis], chest: [[...pose.waist, 0], ...chest], thigh: [limb.hip, ...thigh], shin: [limb.knee, ...shin], arm: [limb.shoulder, ...arm], forearm: [limb.elbow, ...forearm],
-    shoulder: [limb.shoulder, ...halfway(chest, down(arm))], hipJoint: [limb.hip, ...halfway(pelvis, down(thigh))], lift: (pose.shrug || 0),
+    pelvis: [pose.middle, ...pelvis], chest: [pose.waist, ...chest], thigh: [limb.hip, ...thigh], shin: [limb.knee, ...shin], arm: [limb.shoulder, ...arm], forearm: [limb.elbow, ...forearm],
+    shoulder: [limb.shoulder, ...halfway(chest, down(arm))], hipJoint: [limb.hip, ...halfway(pelvis, down(thigh))], lift: pose.shrug || 0, reach: pose.reach || 0, loose: pose.loose || 0, breath: pose.breath || 0,
   }
 }
-/** A point on the body in world space. The collar bones rise with a shrug, so points near the top of the chest do too. */
-function place(parts, [part, forward, along, out]) {
-  const [origin, x, y, z] = parts[part]; const lifted = part === 'chest' && along > 0.25 ? along + parts.lift * Math.min(1, out / 0.14) : along
-  return [0, 1, 2].map((index) => origin[index] + x[index] * forward + y[index] * lifted + z[index] * out)
+/** Writes a point on the body into `target`, in world space. The collar bones rise with a shrug and come forward with the arms, so points near the top of the chest do too. */
+function place(parts, [part, forward, along, out], target, at) {
+  const [origin, x, y, z] = parts[part]
+  if (part === 'chest') {
+    const away = Math.abs(out)
+    if (along > 0.25) { const near = Math.min(1, away / 0.14); along += parts.lift * near; forward += parts.reach * near }
+    if (along > 0.335) along += parts.loose * 0.02 * Math.max(0, 1 - Math.abs(away - 0.1) / 0.09)
+    forward *= 1 + 0.035 * parts.breath; out *= 1 + 0.012 * parts.breath // the ribs open with each breath
+  } else if (part === 'shoulder') along -= parts.loose * 0.026 // without tension the shoulder slopes down from the neck
+  for (let n = 0; n < 3; n++) target[at + n] = origin[n] + x[n] * forward + y[n] * along + z[n] * out
 }
-/** Position on a smooth curve through the points, for t from 0 to 1. */
-function curve(points, t) {
-  const last = points.length - 1; const at = Math.min(last - 1e-6, t * last); const i = Math.floor(at); const f = at - i
-  const b = points[i], c = points[i + 1]; const a = points[i - 1] || add(b, add(c, b, -1), -1), d = points[i + 2] || add(c, add(c, b, -1))
-  return [0, 1, 2].map((n) => 0.5 * (2 * b[n] + (c[n] - a[n]) * f + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * f * f + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * f * f * f))
-}
-const pathLength = (points) => points.reduce((sum, point, index) => index ? sum + size(add(point, points[index - 1], -1)) : 0, 0)
 const middleOf = (muscle) => muscle.path || muscle.a.map((point, index) => muscle.b[index][0] === point[0] ? point.map((value, n) => n ? (value + muscle.b[index][n]) / 2 : value) : point)
+const MIDDLE = MUSCLES.map(middleOf)
 /** Length of a muscle in a pose. */
-export const muscleLength = (muscle, parts) => pathLength(middleOf(muscle).map((point) => place(parts, point)))
-const resting = solve('Dumbbell shrug', 0); const REST = MUSCLES.map((muscle) => muscleLength(muscle, frames(resting, resting.sides[0])))
+function muscleLength(index, parts) {
+  let long = 0; const line = MIDDLE[index], from = SCRATCH[0]
+  for (let i = 0; i < line.length; i++) { place(parts, line[i], from, i * 3); if (i) long += Math.hypot(from[i * 3] - from[i * 3 - 3], from[i * 3 + 1] - from[i * 3 - 2], from[i * 3 + 2] - from[i * 3 - 1]) }
+  return long
+}
+const SCRATCH = [0, 1].map(() => new Float64Array(18))
+const resting = solve('Dumbbell shrug', 0), standing = frames(resting, resting.sides[0]); const REST = MUSCLES.map((_, index) => muscleLength(index, standing))
 
 /** How full a muscle is along its length: a belly in the middle and thin tendons at the ends. */
 export function fullness({ ends = 0.3, peak = 0.5, cuts = [] }, t) {
@@ -111,26 +115,51 @@ export function fullness({ ends = 0.3, peak = 0.5, cuts = [] }, t) {
   return (ends + (1 - ends) * belly) * cuts.reduce((value, cut) => value * (1 - 0.42 * Math.exp(-(((t - cut) / 0.022) ** 2))), 1)
 }
 export const RINGS = 26, AROUND = 14
+/** What a smooth curve through `count` points takes from its points at t: where the four nearest start in a flat list, and the share of each. */
+function mix(count, t) {
+  const last = count - 1; const at = Math.min(last - 1e-6, t * last); const i = Math.floor(at); const f = at - i, f2 = f * f, f3 = f2 * f
+  let before = (2 * f2 - f - f3) / 2, here = (2 - 5 * f2 + 3 * f3) / 2, next = (f + 4 * f2 - 3 * f3) / 2, after = (f3 - f2) / 2
+  // Past either end the curve carries on straight.
+  if (i === 0) { here += 2 * before; next -= before; before = 0 }
+  if (i === last - 1) { next += 2 * after; here -= after; after = 0 }
+  return [Math.max(0, i - 1) * 3, i * 3, (i + 1) * 3, Math.min(last, i + 2) * 3, before, here, next, after]
+}
+const follow = (points, mixed, n) => points[mixed[0] + n] * mixed[4] + points[mixed[1] + n] * mixed[5] + points[mixed[2] + n] * mixed[6] + points[mixed[3] + n] * mixed[7]
+// The parts of the shape that never change, worked out once so that a moving body only has to do the rest.
+const COS = Array.from({ length: AROUND + 1 }, (_, turn) => Math.cos(turn / AROUND * Math.PI * 2)), SIN = Array.from({ length: AROUND + 1 }, (_, turn) => Math.sin(turn / AROUND * Math.PI * 2))
+const PLANS = MUSCLES.map((muscle) => { const line = muscle.path || muscle.a; return Array.from({ length: RINGS }, (_, ring) => {
+  const t = ring / (RINGS - 1); const bone = line[Math.min(line.length - 1, Math.round(t * (line.length - 1)))]
+  return { cap: Math.max(0.12, Math.sqrt(1 - Math.abs(2 * t - 1) ** 7)), full: fullness(muscle, t), at: mix(line.length, t), behind: mix(line.length, Math.max(0, t - 0.02)), ahead: mix(line.length, Math.min(1, t + 0.02)), forward: bone[1], out: bone[0] === 'pelvis' || bone[0] === 'chest' ? 0 : bone[3] }
+}) })
 /** Writes the skin of one muscle into `target` from `offset`, as RINGS rows of AROUND + 1 points. Returns how far it is stretched from rest. */
 export function shape(index, parts, target, offset) {
-  const muscle = MUSCLES[index]; const stretch = muscleLength(muscle, parts) / REST[index]; const swell = Math.min(1.3, Math.max(0.78, stretch ** -0.6))
-  const lines = muscle.path ? [muscle.path.map((point) => place(parts, point))] : [muscle.a.map((point) => place(parts, point)), muscle.b.map((point) => place(parts, point))]
-  const [, forwardAxis, , outAxis] = parts[(muscle.path || muscle.a)[1][0]]; const arch = muscle.arch || [0, 0]; let previous
+  const muscle = MUSCLES[index]; const stretch = muscleLength(index, parts) / REST[index]; const swell = Math.min(1.3, Math.max(0.78, stretch ** -0.6)), wide = Math.sqrt(swell)
+  const [one, two] = SCRATCH; const line = muscle.path || muscle.a, strap = !muscle.path
+  for (let i = 0; i < line.length; i++) { place(parts, line[i], one, i * 3); if (strap) place(parts, muscle.b[i], two, i * 3) }
+  const [, front, , side] = parts[line[1][0]]; const [archFront, archSide] = muscle.arch || [0, 0]
+  let px = 0, py = 0, pz = 0 // the way across the ring before this one
   for (let ring = 0; ring < RINGS; ring++) {
-    const t = ring / (RINGS - 1); const cap = Math.max(0.12, Math.sqrt(1 - Math.abs(2 * t - 1) ** 7)); const full = fullness(muscle, t); const first = curve(lines[0], t); const second = lines[1] && curve(lines[1], t)
-    const centre = second ? add(first, second).map((value) => value / 2) : first
-    const ahead = Math.min(1, t + 0.02), behind = Math.max(0, t - 0.02); const run = between(curve(lines[0], behind), curve(lines[0], ahead))
-    let across = second ? add(second, first, -1) : null; let half = second ? size(across) / 2 * 1.12 * (0.35 + 0.65 * cap) : muscle.width * full * Math.sqrt(swell)
-    if (!second) { // Lay a spindle flat against its limb: its width runs around the limb, square to the way out from the bone.
-      const bone = muscle.path[Math.min(muscle.path.length - 1, Math.round(t * (muscle.path.length - 1)))]; const outward = add(forwardAxis.map((value) => value * bone[1]), outAxis, bone[0] === 'pelvis' || bone[0] === 'chest' ? 0 : bone[3])
-      across = cross(run, outward); if (size(across) < 1e-3 && previous) across = previous
-      if (previous) { if (across[0] * previous[0] + across[1] * previous[1] + across[2] * previous[2] < 0) across = across.map((value) => -value); across = add(unit(across), previous, 1.5) }
+    const { cap, full, at, behind, ahead, forward, out } = PLANS[index][ring]
+    let x = follow(one, at, 0), y = follow(one, at, 1), z = follow(one, at, 2)
+    let rx = follow(one, ahead, 0) - follow(one, behind, 0), ry = follow(one, ahead, 1) - follow(one, behind, 1), rz = follow(one, ahead, 2) - follow(one, behind, 2); let long = Math.sqrt(rx * rx + ry * ry + rz * rz) || 1; rx /= long; ry /= long; rz /= long
+    let ax, ay, az, half
+    if (strap) {
+      ax = follow(two, at, 0) - x; ay = follow(two, at, 1) - y; az = follow(two, at, 2) - z; x += ax / 2; y += ay / 2; z += az / 2
+      half = Math.sqrt(ax * ax + ay * ay + az * az) / 2 * 1.12 * (0.35 + 0.65 * cap)
+    } else { // Lay a spindle flat against its limb: its width runs around the limb, square to the way out from the bone.
+      const ox = front[0] * forward + side[0] * out, oy = front[1] * forward + side[1] * out, oz = front[2] * forward + side[2] * out
+      ax = ry * oz - rz * oy; ay = rz * ox - rx * oz; az = rx * oy - ry * ox; half = muscle.width * full * wide; long = Math.sqrt(ax * ax + ay * ay + az * az)
+      if (ring) {
+        if (long < 1e-3) { ax = px; ay = py; az = pz; long = 1 }
+        const turn = (ax * px + ay * py + az * pz < 0 ? -1 : 1) / (long || 1); ax = ax * turn + px * 1.5; ay = ay * turn + py * 1.5; az = az * turn + pz * 1.5
+      }
     }
-    across = unit(add(across, run, -(across[0] * run[0] + across[1] * run[1] + across[2] * run[2]))); previous = across
-    const thick = cross(run, across); half = Math.max(half, 0.004); const deep = Math.max(0.003, muscle.thick * full * swell * cap)
+    const lean = ax * rx + ay * ry + az * rz; ax -= rx * lean; ay -= ry * lean; az -= rz * lean; long = Math.sqrt(ax * ax + ay * ay + az * az) || 1; px = ax /= long; py = ay /= long; pz = az /= long
+    half = Math.max(half, 0.004); const deep = Math.max(0.003, muscle.thick * full * swell * cap); const tx = (ry * az - rz * ay) * deep, ty = (rz * ax - rx * az) * deep, tz = (rx * ay - ry * ax) * deep; ax *= half; ay *= half; az *= half
+    const bx = front[0] * archFront + side[0] * archSide, by = front[1] * archFront + side[1] * archSide, bz = front[2] * archFront + side[2] * archSide
     for (let turn = 0; turn <= AROUND; turn++) {
-      const angle = turn / AROUND * Math.PI * 2; const c = Math.cos(angle), s = Math.sin(angle); const lift = 1 - c * c
-      for (let n = 0; n < 3; n++) target[offset++] = centre[n] + across[n] * half * c + thick[n] * deep * s + lift * (forwardAxis[n] * arch[0] + outAxis[n] * arch[1])
+      const c = COS[turn], s = SIN[turn]; const lift = s * s
+      target[offset++] = x + ax * c + tx * s + lift * bx; target[offset++] = y + ay * c + ty * s + lift * by; target[offset++] = z + az * c + tz * s + lift * bz
     }
   }
   return stretch

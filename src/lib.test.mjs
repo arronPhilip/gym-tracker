@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { completedSets, exerciseTrend, records, slacking, volume } from './lib.js'
+import { completedSets, exerciseTrend, records, volume } from './lib.js'
 const sessions = [
   { date: '2026-10-01', exercises: [{ name: 'Bench press', sets: [{ reps: 8, weight: 50, completed: true }, { reps: 1, weight: 200, completed: false }] }] },
   { date: '2026-10-03', exercises: [{ name: ' bench PRESS ', sets: [{ reps: 6, weight: 55, completed: true }, { reps: 8, weight: 55, completed: true }] }] },
@@ -30,10 +30,4 @@ test('ticking a set gives its weight to later sets that have none', async () => 
   const { tickSet } = await import('./lib.js'); const set = (id, weight, completed = false) => ({ id, weight, reps: 8, completed })
   assert.deepEqual(tickSet([set('a', 0), set('b', 40), set('c', 0), set('d', 30), set('e', 0, true)], 'b', true).map((s) => [s.weight, s.completed]), [[0, false], [40, true], [40, false], [30, false], [0, true]])
   assert.deepEqual(tickSet([set('a', 40, true), set('b', 0)], 'a', false).map((s) => [s.weight, s.completed]), [[40, false], [0, false]])
-})
-test('the face goes slack after 7 days without a workout, but not for a new user', () => {
-  const now = new Date(2026, 11, 30, 21, 0); const last = (...dates) => slacking(dates.map((date) => ({ date })), now)
-  assert.equal(last(), false); assert.equal(last('2026-12-30'), false); assert.equal(last('2026-12-24'), false); assert.equal(last('2026-12-23'), true)
-  assert.equal(last('2026-11-02', '2026-12-29'), false); assert.equal(last('2026-11-02', '2027-01-04'), true)
-  assert.equal(slacking([{ date: '2026-03-23' }], new Date(2026, 2, 30, 0, 30)), true); assert.equal(slacking([{ date: '2026-03-24' }], new Date(2026, 2, 30, 0, 30)), false)
 })

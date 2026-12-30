@@ -28,18 +28,20 @@ const INCLINE = { hip: [0.12, 0.57], lean: -52, feet: [0.55, BONES.ankle, 0.25],
 const INCLINE_BENCH = { type: 'incline', x: 0.1, height: 0.46, lean: -52 }
 const SEAT = { hip: [-0.05, 0.57], lean: -6, feet: [0.4, BONES.ankle, 0.2], knee: [0.6, 1, 0.1] }
 const HINGE = { hip: [-0.24, 0.84], lean: 70, feet: FEET, knee: [1, 0, 0.1] }
-const hinge = (k, lean = 70) => ({ ...STAND, hip: mix([0, 0.92], [-0.26, 0.85], k), lean: mix(2, lean, k) })
+const hinge = (k, lean = 70) => ({ ...STAND, hip: [mix(0, -0.26, lead(k)), mix(0.92, 0.85, k)], lean: mix(2, lean, k) })
 const onBack = (body) => near(body, -0.09, 0.035)
 
-function squat(k, depth, lean, feet = [0, BONES.ankle, 0.17], knee = [1, 0, 0.35]) { return { ...STAND, hip: mix([0, 0.92], depth, k), lean: mix(3, lean, k), feet, knee } }
+/** Runs ahead of k and settles at the end, so one part of the body can lead another. */
+const lead = (k) => 1 - (1 - k) ** 1.4, trail = (k) => k ** 1.3
+function squat(k, depth, lean, feet = [0, BONES.ankle, 0.17], knee = [1, 0, 0.35]) { return { ...STAND, hip: [mix(0, depth[0], lead(k)), mix(0.92, depth[1], k)], lean: mix(3, lean, lead(k)), feet, knee } }
 function press(body, z, low, elbow, prop) { return (k) => { const { shoulder } = torso(body); const top = Math.sqrt(0.61 ** 2 - (z[0] - BONES.shoulderHalf) ** 2); return { ...body, hands: mix([shoulder[0] + 0.03, shoulder[1] + top, z[0]], [...near(body, ...low), z[1]], k), elbow, ...prop } } }
 function fly(body, prop) { return (k) => { const { shoulder } = torso(body); const angle = rad(mix(4, 82, k)); return { ...body, hands: [shoulder[0] + 0.02, shoulder[1] + 0.57 * Math.cos(angle), BONES.shoulderHalf + 0.57 * Math.sin(angle)], elbow: [0.2, -1, 0.1], ...prop } } }
-function curl(prop, z = 0.21) { return (k) => { const elbow = [0.0, STAND.hip[1] + 0.5 - 0.29]; return { ...STAND, hands: turn(elbow, mix(8, 138, k), z), elbow: [-1, -0.3, 0], ...prop } } }
+function curl(prop, z = 0.21) { return (k) => { const swung = rad(8 * trail(k)); const elbow = [0.29 * Math.sin(swung), STAND.hip[1] + 0.5 - 0.29 * Math.cos(swung)]; return { ...STAND, hands: turn(elbow, mix(8, 138, k), z), elbow: [-1, -0.3, 0], ...prop } } }
 function plank(k, extra = {}) {
   const angle = mix(22.5, 6, k); const ankle = [-0.72, 0.13]; const along2 = [Math.cos(rad(angle)), Math.sin(rad(angle))]
   return { hip: [ankle[0] + along2[0] * 0.845, ankle[1] + along2[1] * 0.845], lean: 90 - angle, feet: [...ankle, 0.1], toes: -72, knee: [0, -1, 0], hands: [0.53, 0.035, 0.27], flat: true, elbow: [-1, 0.6, 0.7], ...extra }
 }
-function hangFrom(k, z, elbow) { return { hip: mix([-0.06, 1.16], [-0.16, 1.6], k), lean: mix(0, -10, k), feet: mix([-0.22, 0.42, 0.09], [-0.36, 0.88, 0.09], k), toes: -60, knee: [1, 0.1, 0], hands: [0, 2.25, z], elbow, props: [{ type: 'rig', y: 2.25 }] } }
+function hangFrom(k, z, elbow) { const loose = 0.04 * (1 - Math.min(1, k * 2)) ** 2; return { shrug: loose, hip: [mix(-0.06, -0.16, trail(k)), mix(1.16, 1.6, k) - loose], lean: mix(0, -10, k), feet: [mix(-0.22, -0.36, k), mix(0.42, 0.88, k) - loose, 0.09], toes: -60, knee: [1, 0.1, 0], hands: [0, 2.25, z], elbow, props: [{ type: 'rig', y: 2.25 }] } }
 function lunge(k, back, hips, props = []) { const body = { hip: hips, lean: mix(2, 10, k) }; return { ...STAND, ...body, feet: [0.1, BONES.ankle, 0.1], left: { feet: [back[0], back[1], 0.1], toes: back[2], knee: [0.5, -1, 0] }, hands: hang(body, torso(body).shoulder[0] + 0.02, 0.27), dumbbells: 'x', props } }
 
 /** Like `near`, for a chest that may be twisted, with `out` metres to the side. Side -1 gives the point for `left`. */
@@ -94,8 +96,8 @@ const MOVES = {
   Squat: (k) => { const body = squat(k, [-0.29, 0.5], 40); const bar = onBack(body); return { ...body, bar, hands: [...bar, 0.36], elbow: [-0.6, -1, 0.2] } },
   'Front squat': (k) => { const body = squat(k, [-0.23, 0.48], 20); const bar = near(body, 0.12, 0.04); return { ...body, bar, hands: [...bar, 0.25], elbow: [1, -0.25, 0.1] } },
   'Goblet squat': (k) => { const body = squat(k, [-0.23, 0.47], 20); return { ...body, hands: [...near(body, 0.2, -0.13), 0.06], elbow: [0.1, -1, 0.35], single: 'y' } },
-  Deadlift: (k) => { const body = { ...STAND, hip: mix([-0.35, 0.575], [0, 0.92], k), lean: mix(57, 0, k), feet: [-0.05, BONES.ankle, 0.12] }; const hands = hang(body, 0.09, 0.27); return { ...body, hands, bar: hands } },
-  'Sumo deadlift': (k) => { const body = { ...STAND, hip: mix([-0.24, 0.56], [0, 0.87], k), lean: mix(47, 0, k), feet: [0, BONES.ankle, 0.4], knee: [0.8, 0, 1], turnout: 38 }; const hands = hang(body, 0.09, 0.14); return { ...body, hands, bar: hands } },
+  Deadlift: (k) => { const body = { ...STAND, hip: [mix(-0.35, 0, k), mix(0.575, 0.92, lead(k))], lean: mix(57, 0, trail(k)), feet: [-0.05, BONES.ankle, 0.12] }; const hands = hang(body, 0.09, 0.27); return { ...body, hands, bar: hands } },
+  'Sumo deadlift': (k) => { const body = { ...STAND, hip: [mix(-0.24, 0, k), mix(0.56, 0.87, lead(k))], lean: mix(47, 0, trail(k)), feet: [0, BONES.ankle, 0.4], knee: [0.8, 0, 1], turnout: 38 }; const hands = hang(body, 0.09, 0.14); return { ...body, hands, bar: hands } },
   'Romanian deadlift': (k) => { const body = hinge(k, 72); const hands = hang(body, 0.11, 0.25); return { ...body, hands, bar: hands } },
   'Good morning': (k) => { const body = hinge(k, 66); const bar = onBack(body); return { ...body, bar, hands: [...bar, 0.36], elbow: [-0.5, -1, 0.1] } },
   'Hip thrust': (k) => { const angle = mix(-36, 0, k); const hip = [-0.43 + 0.5 * Math.cos(rad(angle)), 0.55 + 0.5 * Math.sin(rad(angle))]; const body = { hip, lean: -90 - angle }; const bar = [hip[0], hip[1] + 0.15]; return { ...body, feet: [0.5, BONES.ankle, 0.17], knee: [0.3, 1, 0.2], bar, hands: [...bar, 0.31], elbow: [0, -0.4, 1], props: [{ type: 'bench', x: -0.55, length: 0.34, height: 0.45, wide: true }] } },
@@ -164,7 +166,7 @@ const MOVES = {
   'Inverted row': (k) => { const heel = [0.99, 0.09]; const angle = mix(14, 31, k); const line = [-Math.cos(rad(angle)), Math.sin(rad(angle))]; return { hip: [heel[0] + line[0] * 0.845, heel[1] + line[1] * 0.845], lean: angle - 90, feet: [...heel, 0.09], toes: 72, knee: [0, 1, 0], hands: [0, 0.9, 0.29], elbow: [0.2, -1, 0.6], view: 0.62, props: [{ type: 'rig', y: 0.9 }] } },
   'Back extension': (k) => { const hip = [0.02, 0.98]; const body = { hip, lean: mix(122, 45, k) }; const legs = { hip, lean: 45 }; const ankle = along3(legs, -0.845, 0); const at = (s, gap) => along3(legs, s, gap); return { ...body, ...crossed(body), feet: [ankle[0], ankle[1], 0.1], toes: -45, knee: [1, -1, 0], view: 0.5, props: [block(at(-0.2, -0.155), [0.3, 0.08, 0.4], 'pad', 45), link(at(-0.22, -0.2), [0.02, 0.05, 0], 0.03, 'rubber', false), roll(at(-0.76, 0.1), 0.2), block(at(-0.935, -0.05), [0.3, 0.03, 0.42], 'rubber', -45), link(at(-0.95, -0.02), at(-0.76, 0.1), 0.016, 'steel', false), link(at(-0.94, -0.14), at(-0.3, -0.23), 0.025, 'rubber', false), block([-0.2, 0.02, 0], [1.1, 0.04, 0.08]), block([0.3, 0.02, 0], [0.07, 0.04, 0.5]), block([-0.7, 0.02, 0], [0.07, 0.04, 0.5])] } },
 
-  'Push press': (k) => through(k, [[0, { hip: [0, 0.925], lean: 0, hands: [0.14, 1.46, 0.27], elbow: [0.5, -1, 0.2] }], [0.28, { hip: [-0.04, 0.8], lean: 3, hands: [0.14, 1.34, 0.27], elbow: [0.5, -1, 0.2] }], [0.5, { hip: [0, 0.925], lean: 0, hands: [0.13, 1.56, 0.27], elbow: [0.5, -1, 0.2] }], [1, { hip: [0, 0.925], lean: 0, hands: [0.02, 2.02, 0.27], elbow: [0.5, -1, 0.2] }]].map(([time, pose]) => [time, { ...STAND, ...pose, bar: pose.hands, frame: [[0, 2.18]] }])),
+  'Push press': (k) => through(k, [[0, { hip: [0, 0.925], lean: 0, hands: [0.14, 1.46, 0.27], elbow: [0.5, -1, 0.2] }], [0.28, { hip: [-0.04, 0.8], lean: 3, hands: [0.14, 1.34, 0.27], elbow: [0.5, -1, 0.2] }], [0.54, { hip: [0, 0.922], lean: 0, hands: [0.13, 1.56, 0.27], elbow: [0.5, -1, 0.2] }], [1, { hip: [0, 0.925], lean: 0, hands: [0.02, 2.02, 0.27], elbow: [0.5, -1, 0.2] }]].map(([time, pose]) => [time, { ...STAND, ...pose, bar: pose.hands, frame: [[0, 2.18]] }])),
   'Arnold press': (k) => { const { shoulder: [x, y] } = torso(SEAT); return { ...SEAT, ...through(k, [[0, { hands: [x + 0.27, y + 0.04, 0.17], elbow: [0.7, -1, 0.1] }], [0.45, { hands: [x + 0.1, y + 0.14, 0.42], elbow: [0.15, -1, 0.5] }], [1, { hands: [x + 0.03, y + 0.6, 0.24], elbow: [0.15, -1, 0.5] }]]), dumbbells: 'z', view: 0.9, props: [CHAIR] } },
   'Cable lateral raise': (k) => { const angle = rad(mix(6, 86, k)); const hands = [mix(0.16, 0.08, k), 1.425 - 0.6 * Math.cos(angle), 0.19 + 0.59 * Math.sin(angle)]; return { ...STAND, hands, elbow: [-1, 0.2, 0], left: { hands: [0.03, 1.02, 0.19], elbow: [-0.3, 0, 1] }, view: 1.15, wide: 2, props: [...cable(hands, [0.26, 0.2, -0.75], false), link([hands[0] - 0.06, hands[1], hands[2]], [hands[0] + 0.06, hands[1], hands[2]], 0.014, 'steel', false), block([0.26, 0.95, -0.82], [0.12, 1.9, 0.09]), block([0.26, 0.02, -0.82], [0.5, 0.04, 0.4])] } },
   'Machine shoulder press': (k) => { const pivot = [-0.77, 1.4]; const hands = swing(pivot, 0.76, mix(71, 108, k), 0.32); return { ...SEAT, hands, elbow: [0.15, -1, 0.5], view: 0.75, frame: [[-0.95, 1.75]], wide: 1.4, props: [CHAIR, ...stack(-0.78, 1.75), link([pivot[0], pivot[1], -0.44], [pivot[0], pivot[1], 0.44], 0.025, 'steel', false), link([pivot[0], pivot[1], 0.44], [hands[0], hands[1], 0.44]), grip(hands, 0.06, 0.12)] } },
@@ -198,7 +200,7 @@ const MOVES = {
   'Russian twist': (k) => { const turned = mix(1, -1, k); const body = { hip: [-0.1, 0.115], lean: -38, twist: 42 * turned }; const arm = (side) => ({ hands: beside(body, 0.34, -0.2 - 0.09 * turned * turned, 0.03 - 0.1 * turned * side, side), elbow: aim(body, 0, -0.8, 1, side) }); return { ...body, ...arm(1), feet: [0.42, 0.2, 0.09], toes: 12, knee: [0, 1, 0], view: 0.95, left: arm(-1) } },
   'Ab wheel rollout': (k) => { const knee = [-0.5, 0.06]; const thigh = rad(mix(86, 40, k)); const hip = [knee[0] + 0.43 * Math.cos(thigh), knee[1] + 0.43 * Math.sin(thigh)]; const body = { hip, lean: mix(66, 97, k), bend: mix(6, 0, k) }; const { shoulder } = torso(body); const y = 0.09; const x = shoulder[0] + Math.sqrt(0.6 ** 2 - (shoulder[1] - y) ** 2 - 0.07 ** 2); return { ...body, feet: [knee[0] - 0.419, 0.075, 0.1], toes: -172, knee: [0.2, -1, 0], hands: [x, y, 0.12], elbow: [-0.2, 0.3, 1], view: 0.5, wide: 1.9, props: [link([x, y, -0.025], [x, y, 0.025], 0.09, 'rubber', false), link([x, y, -0.03], [x, y, 0.03], 0.05, 'steel', false), link([x, y, -0.17], [x, y, 0.17], 0.014, 'steel', false)] } },
 
-  'Clean and press': (k) => { const pull = (hip, lean) => { const body = { hip, lean }; return { ...body, hands: hang(body, 0.09, 0.27), elbow: [-0.6, 0.1, 0.8] } }; const pose = through(k, [[0, pull([-0.32, 0.56], 56)], [0.2, pull([-0.3, 0.73], 51)], [0.28, pull([-0.18, 0.83], 31)], [0.32, pull([-0.1, 0.875], 19)], [0.36, pull([-0.04, 0.9], 9)], [0.45, { hip: [0, 0.925], lean: -3, hands: [0.14, 1.12, 0.27], elbow: [-0.3, 0.4, 1] }], [0.53, { hip: [-0.02, 0.89], lean: 0, hands: [0.2, 1.28, 0.27], elbow: [0, -0.15, 1] }], [0.6, { hip: [-0.05, 0.83], lean: 4, hands: [0.16, 1.36, 0.27], elbow: [0.7, -0.6, 0.35] }], [0.7, { hip: [0, 0.92], lean: 0, hands: [0.14, 1.46, 0.27], elbow: [0.5, -1, 0.2] }], [1, { hip: [0, 0.92], lean: 0, hands: [0.02, 2.015, 0.27], elbow: [0.5, -1, 0.2] }]]); return { ...STAND, feet: [-0.02, BONES.ankle, 0.14], ...pose, bar: pose.hands, view: 0.75, frame: [[0, 2.18]] } },
+  'Clean and press': (k) => { const pull = (hip, lean) => { const body = { hip, lean }; const [x, y, z] = hang(body, 0.09, 0.27); return { ...body, hands: [x, y + 0.012, z], elbow: [-0.6, 0.1, 0.8] } }; const pose = through(k, [[0, pull([-0.32, 0.56], 56)], [0.2, pull([-0.3, 0.73], 51)], [0.28, pull([-0.18, 0.83], 31)], [0.315, pull([-0.1, 0.875], 19)], [0.345, pull([-0.045, 0.895], 9)], [0.46, { hip: [0, 0.925], lean: -3, hands: [0.14, 1.12, 0.27], elbow: [-0.3, 0.4, 1] }], [0.54, { hip: [-0.02, 0.89], lean: 0, hands: [0.2, 1.28, 0.27], elbow: [0, -0.15, 1] }], [0.61, { hip: [-0.05, 0.83], lean: 4, hands: [0.17, 1.36, 0.27], elbow: [0.3, -0.5, 0.85] }], [0.7, { hip: [0, 0.92], lean: 0, hands: [0.14, 1.46, 0.27], elbow: [0.5, -1, 0.2] }], [1, { hip: [0, 0.92], lean: 0, hands: [0.02, 2.015, 0.27], elbow: [0.5, -1, 0.2] }]]); return { ...STAND, feet: [-0.02, BONES.ankle, 0.14], ...pose, bar: pose.hands, view: 0.75, frame: [[0, 2.18]] } },
   Burpee: (k) => {
     const y = BONES.ankle, floor = [0.53, 0.035, 0.27]; const down = [-1, 0.4, 0.75], out = [-0.2, -0.2, 1]
     const key = (time, hip, lean, feet, toes, hands, elbow) => [time, { hip, lean, feet: [...feet, 0.12], toes, hands, elbow }]
@@ -212,7 +214,7 @@ const MOVES = {
     const top = 0.45, on = [0.76, top + BONES.ankle, 0], ground = [0, BONES.ankle, 0]; const back = [-1, 0.3, 0.3], ahead = [0.2, -1, 0.4]
     const key = (time, hip, lean, right, left, hands, elbow) => [time, { hip, lean, right, left, hands, elbow }]; const side = [-1, -0.2, 0.3]
     const { hip, lean, right, left, hands, elbow } = through(k, [
-      key(0, [0, 0.92], 2, ground, ground, [0.05, 0.84, 0.26], side), key(0.11, [-0.21, 0.64], 40, ground, ground, [-0.3, 0.68, 0.27], back), key(0.15, [-0.07, 0.82], 24, [0.01, 0.1, -10], [0.01, 0.1, -10], [0.22, 0.69, 0.26], [-1, -0.7, 0.5]), key(0.2, [0.08, 0.98], 10, [0.03, 0.16, -38], [0.03, 0.16, -38], [0.6, 1.24, 0.24], ahead),
+      key(0, [0, 0.92], 2, ground, ground, [0.05, 0.84, 0.26], side), key(0.11, [-0.21, 0.64], 40, ground, ground, [-0.3, 0.68, 0.27], back), key(0.15, [-0.07, 0.82], 24, [0.01, 0.1, -10], [0.01, 0.1, -10], [0.18, 0.74, 0.27], [-1, -0.7, 0.5]), key(0.2, [0.08, 0.98], 10, [0.03, 0.16, -38], [0.03, 0.16, -38], [0.6, 1.24, 0.24], ahead),
       key(0.29, [0.4, 1.16], 24, [0.4, 0.72, -8], [0.4, 0.72, -8], [0.95, 1.5, 0.24], ahead), key(0.37, [0.52, 0.92], 36, on, on, [1.12, 1.05, 0.24], ahead), key(0.46, [0.76, top + 0.92], 2, on, on, [0.81, top + 0.84, 0.26], side), key(0.54, [0.76, top + 0.92], 2, on, on, [0.81, top + 0.84, 0.26], side),
       key(0.61, [0.68, 1.24], 14, [0.54, 0.64, -20], on, [0.84, 1.11, 0.27], side), key(0.67, [0.46, 1.05], 18, [0.22, 0.5, -25], on, [0.68, 0.96, 0.27], side), key(0.74, [0.27, 0.87], 16, [0, 0.1, -10], on, [0.47, 0.78, 0.27], side),
       key(0.81, [0.14, 0.9], 10, ground, [0.5, 0.66, -15], [0.27, 0.81, 0.27], side), key(0.87, [0.05, 0.91], 6, ground, [0.2, 0.46, -20], [0.14, 0.82, 0.26], side), key(0.93, [0, 0.92], 3, ground, ground, [0.06, 0.84, 0.26], side), key(1, [0, 0.92], 2, ground, ground, [0.05, 0.84, 0.26], side)], true)
@@ -220,43 +222,113 @@ const MOVES = {
     return { hip, lean, hands, elbow, ...foot(right), left: foot(left), view: 0.5, props: [block([0.82, top / 2, 0], [0.56, top, 0.66])] }
   },
 }
-/** Standing still with open hands and breathing, for showing the body on its own. */
-const standing = (k) => ({ ...STAND, lean: -k * 0.8, shrug: k * 0.006, feet: [0, BONES.ankle, 0.13], hands: [0.05, 0.86, 0.33], elbow: [-1, 0, 0.5] })
+const wave = (seconds, period, start = 0) => Math.sin(seconds / period * Math.PI * 2 + start)
+/** Holds one side for a while, then moves over to the other, from -1 to 1. */
+const shifting = (seconds, period, start, hold) => Math.tanh(hold * wave(seconds, period, start))
+/** -1 with empty lungs, 1 with full ones. Breathing in is a little quicker than breathing out. */
+const breathing = (seconds) => Math.sin(seconds / 4.4 * Math.PI * 2 + 0.4 * wave(seconds, 4.4))
+
+/** The body at ease: weight on one leg and then the other, shoulders and hips countering each other, always breathing. */
+function atEase(seconds) {
+  const weight = shifting(seconds, 17, 1.2, 2.2), breath = breathing(seconds)
+  return {
+    ...STAND, breath, hip: [0.004 * wave(seconds, 7.3), 0.9235], side: 0.03 * weight, tip: 2.4 * weight, turnHips: -2 * weight, lean: -2.5 + 0.35 * wave(seconds, 6.1, 1) - 0.25 * breath, bend: 3.2 - 0.5 * breath, list: -1.6 * weight, twist: 2.2 * weight + 1.2 * wave(seconds, 9.7),
+    shrug: -0.034 + 0.006 * breath, reach: 0.016, loose: 1, feet: [0.012, BONES.ankle, 0.118], turnout: 13, knee: [1, 0, 0.22], left: { feet: [-0.012, BONES.ankle, 0.118] },
+    head: { yaw: 8 * shifting(seconds, 14.3, 0.5, 1.8) + 1.2 * wave(seconds, 3.7), nod: 1.6 * wave(seconds, 6.9) - 0.6 * breath, roll: 1.2 * weight },
+  }
+}
+/** Standing relaxed. The arms hang from the shoulders and follow them a moment later. */
+function standing({ seconds = 0 } = {}) {
+  const pose = atEase(seconds); const now = skeleton(pose).shoulders, before = skeleton(atEase(seconds - 0.35)).shoulders
+  const arm = (index) => { const at = now[index], late = before[index]; return { hands: [at[0] + 0.07 + (late[0] - at[0]) * 1.5, at[1] - 0.598, Math.abs(at[2]) + 0.05 + (late[2] - at[2]) * (index ? -1.2 : 1.2)], elbow: [-1, 0, 0.3] } }
+  return { ...pose, ...arm(0), left: { ...pose.left, ...arm(1) } }
+}
+
 const ALTERNATE = new Set(['Mountain climber'])
+/** These swing back and forth without stopping at either end. */
+const SWINGING = new Set([...ALTERNATE, 'Bicycle crunch', 'Russian twist', 'Kettlebell swing'])
 /** Movements that don't come back the way they went, or take longer than one lift, with their seconds. Loops run round from 0 to 1 and end where they began. */
-const LOOPS = { 'Walking lunge': 5, Burpee: 6, 'Box jump': 5 }
-const SECONDS = { ...LOOPS, 'Bicycle crunch': 2.4, 'Russian twist': 2.4, 'Clean and press': 5.5 }
+const LOOPS = { 'Walking lunge': 5, Burpee: 6, 'Box jump': 5.4 }
+const SECONDS = { ...LOOPS, 'Bicycle crunch': 2.4, 'Russian twist': 2.4, 'Clean and press': 6.4, 'Push press': 4.4 }
 export const isLoop = (name) => Object.hasOwn(LOOPS, name)
 
 export const hasMannequin = (name) => Object.hasOwn(MOVES, name)
 export const MANNEQUIN_NAMES = Object.keys(MOVES)
 /** Seconds for one repetition. */
 export const repSeconds = (name) => ALTERNATE.has(name) ? 1.3 : SECONDS[name] || 3.6
-/** Position in the movement for a point in the repetition: a short pause at each end, with a slightly slower return. */
+/** Whether a repetition starts by letting the weight or the body down, as in a squat, instead of by lifting it. */
+const downFirst = new Map()
+function lowersFirst(name) {
+  if (!downFirst.has(name)) { const height = (k) => { const { hip, hands, feet, cable, handle } = MOVES[name](k); return cable || handle ? 0 : hip[1] + hands[1] + feet[1] }; downFirst.set(name, hasMannequin(name) && height(1) < height(0) - 0.05) }
+  return downFirst.get(name)
+}
+const gently = (from, to, value) => { const t = Math.min(1, Math.max(0, (value - from) / (to - from))); return t * t * (3 - 2 * t) }
+/** The way people move a limb from one place to another: it gathers speed and slows down evenly. */
+const reachOver = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * t * (10 - 15 * t + 6 * t * t) }
+/** Position in the movement for a point in the repetition. Lifting is a little quicker than lowering, with a short turn at each end. */
 export function progressAt(phase, name) {
   if (isLoop(name)) return phase
-  const ease = (x) => x * x * (3 - 2 * x)
-  if (phase < 0.06) return 0
-  if (phase < 0.46) return ease((phase - 0.06) / 0.4)
-  if (phase < 0.54) return 1
-  return 1 - ease((phase - 0.54) / 0.46)
+  if (SWINGING.has(name)) return (1 - Math.cos(phase * Math.PI * 2)) / 2
+  const [out, back, from] = lowersFirst(name) ? [0.48, 0.42, 0] : [0.42, 0.48, 0.06]
+  return phase < 0.5 ? reachOver((phase - from) / out) : 1 - reachOver((phase - 0.52) / back)
+}
+/** Everything needed to draw one moment of an exercise: how far along it is, and how the rest of the body lives with it. */
+export function moment(name, phase, seconds) {
+  if (!hasMannequin(name)) return { k: 0, life: { seconds } }
+  const wide = 0.02; const at = (point) => progressAt((point + 1) % 1, name); const k = at(phase); if (isLoop(name)) return { k, life: { seconds, speed: 0, push: 0, breath: breathing(seconds) } }
+  const before = at(phase - wide), after = at(phase + wide); const breath = Math.cos(phase * Math.PI * 2) * (lowersFirst(name) ? -1 : 1)
+  return { k, life: { seconds, breath, speed: (after - before) / wide / 9, push: (after - 2 * k + before) / wide ** 2 / 33 } }
+}
+
+/** Turns points about a pivot, the way a body leans forward by some degrees. */
+const leaned = ([px, py], degrees) => { const c = Math.cos(rad(degrees)), s = Math.sin(rad(degrees)); return (point) => point && [px + (point[0] - px) * c + (point[1] - py) * s, py - (point[0] - px) * s + (point[1] - py) * c, ...point.slice(2)] }
+/** Lays breathing, balance and follow-through over an exercise. Hands and feet stay on whatever they hold or stand on. */
+function enliven(name, pose, { seconds, speed, push, breath }) {
+  const props = pose.props || []; const own = isLoop(name); const flat = !own && pose.flat; const reclined = gently(50, 80, Math.abs(pose.lean)); const next = { ...pose, breath, shrug: (pose.shrug || 0) + 0.003 * breath }
+  const move = (turn, keys) => { for (const key of keys) next[key] = turn(next[key]); if (next.left) { next.left = { ...next.left }; for (const key of keys) if (next.left[key]) next.left[key] = turn(next.left[key]) } }
+  const hanging = props.some(({ type }) => type === 'rig')
+  if (hanging) { const swing = 1.1 * wave(seconds, 2.9) + 1.3 * push; move(leaned(pose.hands, swing), ['hip', 'feet']); next.lean += swing }
+  const upright = gently(0.2, 0.6, pose.hip[1] - pose.feet[1]) * (1 - reclined) // less sway the deeper the squat, and none when seated or lying
+  if (!hanging && !own && !flat && pose.feet[1] < 0.15 && upright > 0 && props.every(({ type }) => type === 'bench' || type === 'tower')) {
+    const free = !pose.cable && !pose.handle; const held = free ? ['hands', 'bar'] : []
+    if (!pose.left) { const sway = upright * ((free ? 0.4 : 0.15) * (wave(seconds, 4.9) + 0.6 * wave(seconds, 2.9, 1)) - (free ? 0.6 : 0.2) * push); move(leaned(pose.feet, sway), ['hip', ...held]); next.lean += sway }
+    const late = -upright * (free ? 1.5 : 0.4) * speed; move(leaned(torso(next).waist, late), held); next.bend = (next.bend || 0) + late
+    next.side = upright * 0.005 * wave(seconds, 6.1)
+  }
+  const calm = flat ? 0.4 : 1 - 0.6 * reclined; next.head = { yaw: calm * 2.2 * wave(seconds, 7.7, 0.6), nod: calm * (1.2 * wave(seconds, 5.3) - 2.6 * speed), roll: calm * 0.8 * wave(seconds, 9.1) }
+  return next
 }
 
 const subtract = (a, b) => a.map((value, index) => value - b[index]); const dot = (a, b) => a.reduce((sum, value, index) => sum + value * b[index], 0); const length = (a) => Math.hypot(...a)
+const EASE = 0.008 // metres
 /** Two-bone joint: where the knee or elbow goes so that both bones keep their length. `short` is how far the target was out of reach. */
 export function bendJoint(root, target, first, second, pole) {
-  const line = subtract(target, root); const full = length(line); const reach = Math.min(first + second - 1e-4, Math.max(Math.abs(first - second) + 1e-4, full)); const unit = line.map((value) => value / full)
+  const line = subtract(target, root); const full = length(line); const soft = first + second - EASE
+  // A limb slows down just before it is straight, because a joint that locks out at full speed snaps.
+  const reach = Math.max(Math.abs(first - second) + 1e-4, full < soft ? full : soft + EASE * (1 - Math.exp((soft - full) / EASE))); const unit = line.map((value) => value / full)
   const forward = (first ** 2 - second ** 2 + reach ** 2) / (2 * reach); const out = Math.sqrt(Math.max(0, first ** 2 - forward ** 2))
   let side = subtract(pole, unit.map((value) => value * dot(pole, unit))); const size = length(side) || 1; side = side.map((value) => value / size)
   return { joint: root.map((value, index) => value + unit[index] * forward + side[index] * out), side, end: root.map((value, index) => value + unit[index] * reach), short: Math.abs(full - reach) }
 }
 
-/** Every joint position for an exercise at a point in its movement. With no exercise the body stands still. */
-export function solve(name, k) {
-  const pose = (MOVES[name] || standing)(k); const body = { ...torso(pose), ...chestAxes(pose) }
-  const sides = [1, -1].map((side) => {
-    const own = { ...pose, ...(side < 0 ? pose.left : undefined) }; const flip = ([x, y, z = 0]) => [x, y, z * side]
-    const hip = [...pose.hip, BONES.hipHalf * side], shoulder = [...body.shoulder, 0].map((value, index) => value + body.across[index] * BONES.shoulderHalf * side)
+/** Lifts the +z side of a body part by some degrees. The axes are its front, its up and its way out to +z. */
+const tilted = ([front, up, out], degrees = 0) => { const c = Math.cos(rad(degrees)), s = Math.sin(rad(degrees)); return [front, up.map((value, i) => value * c - out[i] * s), out.map((value, i) => value * c + up[i] * s)] }
+/** Turns a body part about its own up, bringing the +z side forward. */
+const turned = ([front, up, out], degrees = 0) => { const c = Math.cos(rad(degrees)), s = Math.sin(rad(degrees)); return [front.map((value, i) => value * c - out[i] * s), up, front.map((value, i) => value * s + out[i] * c)] }
+/** The trunk in space: hips, waist and shoulders, with the axes of the pelvis and the chest. */
+function skeleton(pose) {
+  const axes = (degrees) => { const [x, y] = along(degrees); return [[y, -x, 0], [x, y, 0], [0, 0, 1]] }; const from = (point, way, far) => point.map((value, i) => value + way[i] * far)
+  const pelvis = tilted(turned(axes(pose.lean), pose.turnHips), pose.tip), chest = tilted(turned(axes(pose.lean + (pose.bend || 0)), pose.twist), pose.list)
+  const middle = [...pose.hip, pose.side || 0]; const waist = from(middle, pelvis[1], BONES.waist); const shoulder = from(waist, chest[1], BONES.chest + (pose.shrug || 0))
+  return { middle, pelvis, waist, chest, shoulder, hips: [1, -1].map((side) => from(middle, pelvis[2], BONES.hipHalf * side)), shoulders: [1, -1].map((side) => from(from(shoulder, chest[2], BONES.shoulderHalf * side), chest[0], pose.reach || 0)) }
+}
+
+/** Every joint position for an exercise at a point in its movement. With no exercise the body stands at ease. `life` comes from `moment`; without it the body is held still. */
+export function solve(name, k, life) {
+  let pose = MOVES[name] ? MOVES[name](k) : standing(life); if (MOVES[name] && life) pose = enliven(name, pose, life)
+  const body = skeleton(pose)
+  const sides = [1, -1].map((side, index) => {
+    const own = { ...pose, ...(side < 0 ? pose.left : undefined) }; const flip = ([x, y, z = 0]) => [x, y, z * side]; const hip = body.hips[index], shoulder = body.shoulders[index]
     const leg = bendJoint(hip, flip(own.feet), BONES.thigh, BONES.shin, flip(own.knee)); const arm = bendJoint(shoulder, flip(own.hands), BONES.upperArm, BONES.forearm, flip(own.elbow))
     return { side, hip, knee: leg.joint, kneeSide: leg.side, ankle: leg.end, toes: own.toes || 0, turnout: (own.turnout ?? 8) * side, shoulder, elbow: arm.joint, elbowSide: arm.side, hand: arm.end, flat: !!own.flat, empty: !!own.empty, short: Math.max(leg.short, arm.short) }
   })

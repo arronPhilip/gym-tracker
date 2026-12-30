@@ -135,12 +135,14 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance:
 .muscle-detail strong, .muscle-detail span { display: block; }
 .muscle-detail span { color: var(--muted); font-size: .9375rem; }
 .body-map-figure { display: flex; flex-direction: column; min-width: 0; }
+@media (hover: hover) { .body-pause:hover { background: #ffffff14; color: #fff; } }
 .body-map-figure > p { color: var(--muted); font-size: .875rem; text-align: center; text-wrap: balance; }
-.body-map-figure > .body-map-idle { margin-bottom: 6px; color: var(--ink); font-weight: 600; }
 .body-stage { position: relative; flex: 1; min-height: clamp(420px, 40vw, 620px); }
 .body-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; transition: opacity .25s var(--ease); }
 .body-stage canvas:active { cursor: grabbing; }
 .body-stage.is-loading canvas { opacity: 0; }
+.body-pause { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; color: #b3bcc1; transition: background-color .15s var(--ease), color .15s var(--ease), transform .15s var(--ease); }
+.body-pause:active { transform: scale(.96); }
 .body-stage > p { position: absolute; inset: 40% 20px auto; text-align: center; }
 .main > .hero { margin-top: 64px; }
 .hero-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }

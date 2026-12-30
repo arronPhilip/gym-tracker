@@ -22,8 +22,8 @@ function fibreTexture() {
   const texture = new CanvasTexture(canvas); texture.wrapS = texture.wrapT = RepeatWrapping; texture.anisotropy = 4; return texture
 }
 
-/** Draws one exercise, or with `body` the figure standing on its own, seen from the front and the back and coloured by `paint`. `floor` is the radius of the platform. `face` is another head to wear, from face.js. */
-export function createMannequin(canvas, name = '', { body: alone = false, floor: platform = alone ? 0.5 : 2.1, face: drawn } = {}) {
+/** Draws one exercise, or with `body` the figure standing on its own, seen from the front and the back and coloured by `paint`. `floor` is the radius of the platform. `head` is another head to wear, from head.js. */
+export function createMannequin(canvas, name = '', { body: alone = false, floor: platform = alone ? 0.5 : 2.1, head: worn } = {}) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true }); renderer.outputColorSpace = SRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap
   const scene = new Scene(); const camera = new PerspectiveCamera(30, 1, 0.1, 40); const world = new Group(); scene.add(world)
   scene.add(new HemisphereLight('#f4f8fa', '#3a4146', 1.5), new AmbientLight('#ffffff', 0.25))
@@ -45,7 +45,7 @@ export function createMannequin(canvas, name = '', { body: alone = false, floor:
   const ribs = make(turned([[0, 0.105], [0.25, 0.125], [0.6, 0.138], [0.84, 0.118], [1, 0.045]], 0.37), under, chest); ribs.scale.set(0.72, 1, 1.02)
   const neck = make(new CylinderGeometry(0.044, 0.052, 0.15, 28), under, chest); neck.position.set(0.002, 0.395, 0)
   const head = new Group(); chest.add(head); head.position.set(0.02, 0.525, 0)
-  if (drawn) head.add(drawn); else plainHead()
+  if (worn) head.add(worn); else plainHead()
   function plainHead() {
     const skull = new SphereGeometry(1, 48, 40); const spots = skull.attributes.position
     for (let i = 0; i < spots.count; i++) {
@@ -88,7 +88,7 @@ export function createMannequin(canvas, name = '', { body: alone = false, floor:
     for (let start = 0; start < total; start += perMuscle) for (let ring = 0; ring < RINGS; ring++) for (let turn = 0; turn < row; turn++) {
       const at = start + ring * row; const a = (at + (turn + 1) % AROUND) * 3, b = (at + (turn - 1 + AROUND) % AROUND) * 3, c = (start + Math.min(RINGS - 1, ring + 1) * row + turn) * 3, d = (start + Math.max(0, ring - 1) * row + turn) * 3
       const x1 = points[a] - points[b], y1 = points[a + 1] - points[b + 1], z1 = points[a + 2] - points[b + 2], x2 = points[c] - points[d], y2 = points[c + 1] - points[d + 1], z2 = points[c + 2] - points[d + 2]
-      const x = y1 * z2 - z1 * y2, y = z1 * x2 - x1 * z2, z = x1 * y2 - y1 * x2, long = Math.hypot(x, y, z) || 1; const to = (at + turn) * 3; normals[to] = x / long; normals[to + 1] = y / long; normals[to + 2] = z / long
+      const x = y1 * z2 - z1 * y2, y = z1 * x2 - x1 * z2, z = x1 * y2 - y1 * x2, long = Math.sqrt(x * x + y * y + z * z) || 1; const to = (at + turn) * 3; normals[to] = x / long; normals[to + 1] = y / long; normals[to + 2] = z / long
     }
     flesh.attributes.position.needsUpdate = flesh.attributes.normal.needsUpdate = true
   }
@@ -134,12 +134,15 @@ export function createMannequin(canvas, name = '', { body: alone = false, floor:
   }
 
   const turnTo = new Quaternion(); const basis = new Matrix4()
-  const face = (group, at, front, up, across = [0, 0, 1]) => { basis.makeBasis(v(front), v(up), v(across)); group.position.set(at[0], at[1], 0); group.quaternion.setFromRotationMatrix(basis) }
-  function pose(k) {
-    const now = solve(name, k); const low = [Math.sin(now.lean * Math.PI / 180), Math.cos(now.lean * Math.PI / 180)]
-    face(pelvis, now.hip, [low[1], -low[0]], low); face(chest, now.waist, now.facing, now.up, now.across); belly.rotation.z = -(now.bend || 0) * Math.PI / 360
-    // Keep the face looking ahead instead of at the floor in standing hinges
-    head.rotation.z = now.lean > 20 && now.lean < 85 ? now.lean * Math.PI / 500 : 0
+  const place = (group, at, [front, up, out]) => { basis.makeBasis(v(front), v(up), v(out)); group.position.set(...at); group.quaternion.setFromRotationMatrix(basis) }
+  const gently = (from, to, value) => { const t = Math.min(1, Math.max(0, (value - from) / (to - from))); return t * t * (3 - 2 * t) }
+  function pose(k, life) {
+    const now = solve(name, k, life); const breath = now.breath || 0
+    place(pelvis, now.middle, now.pelvis); place(chest, now.waist, now.chest); belly.rotation.z = -(now.bend || 0) * Math.PI / 360
+    ribs.scale.set(0.72 * (1 + 0.035 * breath), 1, 1.02 * (1 + 0.012 * breath)); belly.scale.x = 0.086 * (1 + 0.03 * breath)
+    // Keep the face looking ahead instead of at the floor in standing hinges. The head turns on top of the neck.
+    const { yaw: look = 0, nod = 0, roll = 0 } = now.head || {}; const up = now.lean * Math.PI / 500 * gently(8, 34, now.lean) * (1 - gently(74, 90, now.lean))
+    head.rotation.set(-roll * Math.PI / 180, look * Math.PI / 180, up - nod * Math.PI / 180, 'YZX'); head.position.set(0.012, 0.055, 0).applyEuler(head.rotation); head.position.x += 0.008; head.position.y += 0.47
     now.sides.forEach((side, index) => {
       const limb = sides[index]; const p = Object.fromEntries(['hip', 'knee', 'ankle', 'shoulder', 'elbow', 'hand'].map((key) => [key, v(side[key])]))
       stretch(limb.thigh, p.hip, p.knee); stretch(limb.shin, p.knee, p.ankle); stretch(limb.upperArm, p.shoulder, p.elbow); stretch(limb.forearm, p.elbow, p.hand)
@@ -158,9 +161,10 @@ export function createMannequin(canvas, name = '', { body: alone = false, floor:
 
   // Frame the whole movement once, so the camera never has to move. Start behind the body when the main muscles are there.
   const low = new Vector3(Infinity, 0, 0), high = new Vector3(-Infinity, 0.6, 0)
-  for (let i = 0; i <= 8; i++) { const now = solve(name, i / 8); const points = [now.shoulder.map((value, index) => value + now.up[index] * 0.36), ...now.sides.flatMap((side) => [side.hand, side.knee, side.ankle, side.hip]), ...(now.cable ? [now.cable] : []), ...(now.frame || []), ...(first.props?.[0]?.type === 'sled' ? [[0.8, 1.3], [-0.95, 0]] : [])]; for (const [x, y] of points) { low.x = Math.min(low.x, x - 0.12); high.x = Math.max(high.x, x + 0.12); high.y = Math.max(high.y, y + 0.08) } }
+  for (let i = 0; i <= 8; i++) { const now = solve(name, i / 8); const points = [now.shoulder.map((value, index) => value + now.chest[1][index] * 0.36), ...now.sides.flatMap((side) => [side.hand, side.knee, side.ankle, side.hip]), ...(now.cable ? [now.cable] : []), ...(now.frame || []), ...(first.props?.[0]?.type === 'sled' ? [[0.8, 1.3], [-0.95, 0]] : [])]; for (const [x, y] of points) { low.x = Math.min(low.x, x - 0.12); high.x = Math.max(high.x, x + 0.12); high.y = Math.max(high.y, y + 0.08) } }
   const target = new Vector3((low.x + high.x) / 2, high.y / 2, 0); floor.position.x = target.x
   const spread = alone ? 0.86 : Math.max(high.x - low.x, first.wide || (first.bar ? 1.5 : 1.0)); const behind = ['lats', 'mid back', 'rear shoulders', 'upper traps', 'hamstrings', 'glutes', 'calves'].includes(muscles(name).main[0]) && !/row|leg curl|thrust|bridge/i.test(name); let yaw = name === 'Hip thrust' ? 1.05 : behind || name === 'Barbell row' || name === 'Seated cable row' ? -0.8 : 0.62; let pitch = alone ? 0.06 : 0.2; let aspect = 1.6; let wide = 1, tall = 1; if (first.view !== undefined) yaw = first.view; if (alone) yaw = Math.PI / 2 - 0.35
+  let aimYaw = yaw, aimPitch = pitch
   function draw() {
     const half = Math.tan(15 * Math.PI / 180); const distance = Math.max((high.y / 2 + 0.1) / half, (spread / 2 + 0.12) / (half * aspect)) + (alone ? 0.15 : 0.55)
     camera.position.set(target.x + Math.sin(yaw) * Math.cos(pitch) * distance, target.y + Math.sin(pitch) * distance, Math.cos(yaw) * Math.cos(pitch) * distance); camera.lookAt(target)
@@ -181,13 +185,17 @@ export function createMannequin(canvas, name = '', { body: alone = false, floor:
     return hit && MUSCLES[Math.floor(hit.face.a / perMuscle) % MUSCLES.length].muscle
   }
   let sharpest = 2; let late = 17
-  let shown = 0; const show = (k = shown) => { shown = k; pose(k); if (alone) drawBoth(); else draw() }
+  let shown = 0, lived; const show = (k = shown, life = lived) => { shown = k; lived = life; pose(k, life); if (alone) drawBoth(); else draw() }
   // A phone may take the graphics memory back from a hidden tab. Draw again once it returns, also when nothing is moving.
   const restored = () => show(); canvas.addEventListener('webglcontextrestored', restored)
   return {
     show, draw, paint, pick,
     resize(width, height) { wide = width; tall = height; aspect = (alone ? width / 2 : width) / height; camera.aspect = aspect; camera.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(sharpest, window.devicePixelRatio || 1)); renderer.setSize(width, height, false) },
-    rotate(dx, dy) { yaw -= dx * 0.009; pitch = Math.min(1.1, Math.max(0.02, pitch + dy * 0.006)) },
+    /** Asks for another view. `ease` brings the figure there. */
+    rotate(dx, dy) { aimYaw -= dx * 0.009; aimPitch = Math.min(1.1, Math.max(0.02, aimPitch + dy * 0.006)) },
+    /** Turns part of the way to the view asked for, as much as fits in the time, and says whether there is more to come. */
+    ease(seconds, rate = 6) { const part = 1 - Math.exp(-seconds * rate); yaw += (aimYaw - yaw) * part; pitch += (aimPitch - pitch) * part; if (Math.abs(aimYaw - yaw) + Math.abs(aimPitch - pitch) > 0.0008) return true; yaw = aimYaw; pitch = aimPitch; return false },
+    drift(radians) { yaw += radians; aimYaw += radians },
     /** Tells the scene how long a frame took. When frames keep coming late, it draws fewer pixels. */
     pace(milliseconds) {
       if (milliseconds > 250) return

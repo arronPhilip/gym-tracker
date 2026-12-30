@@ -114,8 +114,3 @@ export function download(data, filename, type = 'application/json') {
 export const listWords = (words) => words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0] || ''
 export const sentence = (text) => text.charAt(0).toUpperCase() + text.slice(1)
 export const setCount = (sets) => `${formatNumber(sets)} ${sets === 1 ? 'set' : 'sets'}`
-/** True once 7 days have gone by without a workout. Someone who has never logged one is new, not slacking. */
-export function slacking(sessions, now = new Date()) {
-  const week = new Date(now); week.setHours(12, 0, 0, 0); week.setDate(week.getDate() - 6); const from = localDate(week), to = localDate(now)
-  return sessions.length > 0 && !sessions.some(({ date }) => date >= from && date <= to)
-}

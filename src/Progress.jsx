@@ -36,7 +36,7 @@ export function Progress({ sessions, personalRecords, onStart }) {
   const days = inPeriod(all, months); const points = metricPoints(days, metric); const latest = all.at(-1); const weighted = metric !== 'reps'
   const when = months ? `in ${PERIOD_WORDS[months]}` : 'so far'
   const change = describeChange(points, format) || (points.length ? `One day ${when}, so there is no change to show yet.` : '')
-  const empty = days.length ? `No set of 1 to 10 reps with weight ${when}, so there is nothing to estimate from.` : `You have not logged this exercise ${when}. The last time was ${formatDate(latest.date)}.`
+  const empty = days.length ? `You have no weighted sets of 1 to 10 reps ${months ? when : 'yet'}, so there is nothing to estimate from.` : `You have not logged this exercise ${when}. The last time was ${formatDate(latest.date)}.`
   const caption = loadCaption(best.name, best.weight)
   const matching = personalRecords.filter((p) => p.name.toLowerCase().includes(search.trim().toLowerCase()))
   function choose(next) { setSelection(next); if (window.matchMedia('(max-width: 900px)').matches) detail.current.scrollIntoView({ block: 'start' }) }
@@ -62,7 +62,7 @@ export function Progress({ sessions, personalRecords, onStart }) {
         <Choice label="Period" options={PERIODS} value={months} onChange={setMonths} />
       </div>
       <div className="chart-head"><h2>{title}</h2><p role="status"><span className="sr-only">{best.name}. </span>{change}</p></div>
-      <Chart key={`${best.name}:${metric}:${months}`} points={points} label={best.name} height={280} format={format} whole={whole} dated empty={empty} description={points.length ? `${best.name}, ${title.toLowerCase()}, ${points.length} ${points.length === 1 ? 'day' : 'days'} ${when}. ${change} The table below lists the days.` : undefined} />
+      <Chart key={`${best.name}:${metric}:${months}`} points={points} label={best.name} height={280} format={format} whole={whole} dated empty={empty} description={points.length ? `${best.name}, ${title.toLowerCase()}, ${points.length} ${points.length === 1 ? 'day' : 'days'} ${when}. ${change.replace(/[^.]$/, '$&.')} The table below lists the days.` : undefined} />
       {days.length > 0 && <DayTable key={`${best.name}:${months}`} days={days} metric={metric} />}
       <p className="hint">{weighted ? 'The one-rep max uses the Epley formula on sets of 1 to 10 reps. It is an estimate, not a recommendation to attempt that weight. Volume is weight times reps, added up over the completed sets of a day.' : 'You logged this exercise without weight, so it is measured in reps. Add weight to a set and the weight charts appear here.'}</p>
     </section>

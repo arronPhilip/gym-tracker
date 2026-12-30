@@ -33,5 +33,5 @@ test('time passes only while the figure runs, in full, and a calm figure is draw
   const hidden = setUp({ running: true }); hidden.motion.wake(); hidden.tick(1); hidden.tick(1, 60000); assert.ok(hidden.drawn.at(-1) <= 0.1, 'a tab that comes back does not jump ahead')
 })
 test('a device that cannot keep up is reported once, and one slow frame is not held against it', () => {
-  let slow = 0; const made = setUp({ running: true, calm: true, onSlow: () => { slow++ } }); made.motion.wake(); made.tick(10); made.tick(1, 5000); made.tick(20); assert.equal(slow, 0); made.tick(5, 200); assert.equal(slow, 0); made.tick(10, 200); assert.equal(slow, 1)
+  let slow = 0; const made = setUp({ running: true, calm: true, onSlow: () => { slow++ } }); made.motion.wake(); made.tick(10); made.tick(1, 5000); made.tick(20); assert.equal(slow, 0); made.tick(19, 200); assert.equal(slow, 0); made.tick(30, 200); assert.equal(slow, 1)
 })

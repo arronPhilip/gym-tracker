@@ -21,7 +21,7 @@ export function createMotion(figure, options) {
     const made = figure.current; if (!made) { frame = 0; last = 0; return }
     // A hidden tab stops asking for frames, so never jump ahead by more than a moment.
     const { running, calm, draw } = options.current; const passed = last ? Math.min(100, now - last) : 0
-    if (measure) { made.pace(now - last); slow = now - last > 100 ? slow + 1 : 0; if (slow === 6) options.current.onSlow?.() }
+    if (measure) { made.pace(now - last); slow = now - last > 100 ? slow + 1 : 0; if (slow === 20) options.current.onSlow?.() }
     if (!held && spin) { made.rotate(spin * passed / 1000, 0); spin *= Math.exp(-passed / 220); if (Math.abs(spin) < 6) spin = 0 }
     const turning = made.ease(passed / 1000, reducedMotion() ? 1000 : held ? 20 : 8) || spin !== 0
     last = now; if (running) waiting += passed
@@ -59,7 +59,7 @@ export function createMotion(figure, options) {
  * A drag is followed closely but never jerkily, and a flick keeps the figure turning for a moment.
  * `draw` gets the seconds that passed, or 0 while the figure's own movement is paused, and the time of the frame. It returns true while something else still changes.
  * With `calm`, a figure that hardly moves is drawn half as often, which saves the battery.
- * `onSlow` is called when the device can't keep up: six frames in a row took more than a tenth of a second.
+ * `onSlow` is called when the device can't keep up even with fewer pixels: twenty frames in a row took more than a tenth of a second.
  */
 export function useMotion(figure, options) {
   const latest = useRef(options); useEffect(() => { latest.current = options })

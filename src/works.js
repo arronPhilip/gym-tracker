@@ -39,3 +39,12 @@ export function muscleSets(sessions, from = '', to = '9999') {
 export const FULL_WEEK = 10
 /** How red each muscle is on the body, from 0 to 1. Even half a set is visible. */
 export const levelsFor = (totals, full) => Object.fromEntries(Object.entries(totals).map(([muscle, sets]) => [muscle, sets ? 0.16 + 0.84 * Math.min(1, sets / full) : 0]))
+/** The main muscles of a list of exercises, the ones with the most sets first. `counts` says which sets to count. */
+export function mainMuscles(exercises, limit = 4, counts = () => true) {
+  const totals = new Map()
+  for (const exercise of exercises) {
+    const sets = exercise.sets.filter(counts).length
+    if (sets) for (const muscle of muscles(exercise.name).main) totals.set(muscle, (totals.get(muscle) || 0) + sets)
+  }
+  return [...totals].sort((a, b) => b[1] - a[1] || BODY.indexOf(a[0]) - BODY.indexOf(b[0])).slice(0, limit).map(([muscle]) => muscle)
+}

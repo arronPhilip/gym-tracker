@@ -11,3 +11,13 @@ test('records ignore incomplete sets and normalise exercise names', () => { cons
 test('progress uses the daily maximum and sorts dates', () => { assert.deepEqual(exerciseTrend([...sessions].reverse(), 'BENCH PRESS'), [{ date: '2026-10-01', value: 50 }, { date: '2026-10-03', value: 57.5 }]) })
 test('zero-weight and empty sessions produce truthful statistics', () => { const zero = { date: '2026-10-01', exercises: [{ name: 'Push-up', sets: [{ reps: 10, weight: 0, completed: true }] }] }; assert.equal(volume(zero), 0); assert.equal(records([zero])[0].estimate, null); assert.deepEqual(records([]), []); assert.deepEqual(exerciseTrend([], 'Test'), []) })
 test('record ties prefer higher repetitions', () => { assert.equal(records(sessions.slice(0, 2))[0].reps, 8) })
+test('last time finds the most recent completed sets and starts a new exercise from them', async () => {
+  const { lastTime, newExercise } = await import('./lib.js'); const set = (weight, reps, completed = true) => ({ id: 'old', weight, reps, completed })
+  const sessions = [{ _id: 'c', date: '2026-12-29', exercises: [{ name: 'Squat', sets: [set(200, 1, false)] }] }, { _id: 'b', date: '2026-12-20', exercises: [{ name: ' squat', sets: [set(100, 5), set(95, 6)] }] }, { _id: 'a', date: '2026-12-10', exercises: [{ name: 'Squat', sets: [set(90, 5)] }] }]
+  const last = lastTime(sessions, 'Squat'); assert.equal(last.date, '2026-12-20'); assert.equal(lastTime(sessions, 'Squat', 'b').date, '2026-12-10'); assert.equal(lastTime(sessions, 'Row'), null)
+  const made = newExercise('Squat', last.sets); assert.deepEqual(made.sets.map((s) => [s.weight, s.reps, s.completed]), [[100, 5, false], [95, 6, false]]); assert.ok(made.sets.every((s) => s.id !== 'old')); assert.equal(newExercise('Row', []).sets.length, 3)
+})
+test('a new best set beats the earlier best on weight, then reps', async () => {
+  const { newBest } = await import('./lib.js'); const set = (weight, reps, completed = true) => ({ weight, reps, completed }); const best = { weight: 100, reps: 5 }
+  assert.equal(newBest([set(100, 5), set(110, 5, false)], best), null); assert.equal(newBest([set(100, 6)], best).reps, 6); assert.equal(newBest([set(102.5, 3), set(105, 1), set(100, 9)], best).weight, 105); assert.equal(newBest([set(50, 5)], undefined), null)
+})

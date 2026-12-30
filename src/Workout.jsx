@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Icon } from './components'
-import { completedSets, formatLoad, formatNumber, key, newExercise, newSet, volume } from './lib'
+import { completedSets, formatDate, formatLoad, formatNumber, key, lastTime, newBest, newExercise, newSet, volume } from './lib'
 import { Load } from './Load'
 import { equipment, loadCaption } from './load'
 import { findExercise } from './exercises'
@@ -16,17 +16,24 @@ export function RestTimer({ seconds, total, onAdd, onDismiss }) {
   </div>
 }
 
-export function WorkoutStart({ routines, onStart, onStartRoutine }) {
+export function WorkoutStart({ routines, last, onStart, onStartRoutine, onRepeat, onPage }) {
   return <>
     <div className="page-head"><div><h1>Start a workout</h1><p>Your draft is saved on this device as you go.</p></div></div>
     <div className="platform start-platform"><Load plates={[]} /></div>
     <div className="start-options">
       <button className="button primary large" onClick={onStart}>Start an empty workout</button>
-      {routines.length > 0 && <section><h2>Or use a routine</h2><ul className="rows">{routines.map((r) => <li key={r._id}><div><strong>{r.name}</strong><small>{r.exercises.map((e) => e.name).join(', ')}</small></div><button className="button quiet small" aria-label={`Start ${r.name}`} onClick={() => onStartRoutine(r)}>Start</button></li>)}</ul></section>}
+      <section><h2>{last || routines.length > 0 ? 'Or start from something you know' : 'New to this?'}</h2><ul className="rows">{last && <li><div><strong>Repeat {last.name}</strong><small>{formatDate(last.date)}: {last.exercises.map((e) => e.name).join(', ')}</small></div><button className="button quiet small" aria-label={`Repeat ${last.name}`} onClick={() => onRepeat(last)}>Repeat</button></li>}{!routines.length && <li><div><strong>Starter routines</strong><small>Simple templates you can edit</small></div><button className="button quiet small" onClick={() => onPage('routines')}>See routines</button></li>}{routines.map((r) => <li key={r._id}><div><strong>{r.name}</strong><small>{r.exercises.map((e) => e.name).join(', ')}</small></div><button className="button quiet small" aria-label={`Start ${r.name}`} onClick={() => onStartRoutine(r)}>Start</button></li>)}</ul></section>
     </div>
   </>
 }
 
+/** "3 × 8 at 75 kg" when every set was the same, otherwise each set in turn. */
+function describeSets(sets) {
+  const [first] = sets
+  if (sets.length > 1 && sets.every((set) => set.weight === first.weight && set.reps === first.reps)) return `${sets.length} × ${first.reps}${first.weight > 0 ? ` at ${formatNumber(first.weight)} kg` : ''}`
+  const shown = sets.slice(0, 5).map((set) => set.weight > 0 ? `${formatNumber(set.weight)} kg × ${set.reps}` : `${set.reps} reps`).join(', ')
+  return sets.length > 5 ? `${shown} and ${sets.length - 5} more` : shown
+}
 const parse = (text) => text === '' ? '' : Number(text)
 
 export function Field({ label, visible, value, step, big, onChange, ...limits }) {
@@ -38,7 +45,7 @@ export function Field({ label, visible, value, step, big, onChange, ...limits })
   </div>
 }
 
-export function WorkoutEditor({ value, onChange, onSave, routine = false, personalRecords, timer, onRest, onVideo, onDiscard }) {
+export function WorkoutEditor({ value, onChange, onSave, routine = false, sessions = [], personalRecords, timer, rest = 0, onRest, onRestStart, onVideo, onDiscard }) {
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [activeId, setActiveId] = useState(null)
   // The exercise the library is choosing for: an id to rename, 'new' to add one, or null when closed.
   const [picking, setPicking] = useState(null)
@@ -50,8 +57,13 @@ export function WorkoutEditor({ value, onChange, onSave, routine = false, person
   const open = (exercise) => exercise?.sets.find((set) => !set.completed)
   const current = routine || value.editingId ? null : open(value.exercises.find((e) => e.id === activeId)) || open(value.exercises.find(open))
   function pick(name) {
-    update({ exercises: picking === 'new' ? [...value.exercises, newExercise(name)] : value.exercises.map((e) => e.id === picking ? { ...e, name } : e) })
+    update({ exercises: picking === 'new' ? [...value.exercises, newExercise(name, lastTime(sessions, name)?.sets)] : value.exercises.map((e) => e.id !== picking ? e : e.sets.some((set) => set.completed) ? { ...e, name } : { ...newExercise(name, lastTime(sessions, name)?.sets), id: e.id }) })
     setPicking(null)
+  }
+  function moveUp(index) { const exercises = [...value.exercises]; exercises.splice(index - 1, 2, exercises[index], exercises[index - 1]); update({ exercises }) }
+  function complete(exercise, set, completed) {
+    setActiveId(exercise.id); updateSet(exercise, set.id, { completed })
+    if (completed && rest && !value.editingId && done + 1 < total) onRestStart(rest)
   }
   async function submit(event) {
     event.preventDefault(); setError('')
@@ -68,13 +80,18 @@ export function WorkoutEditor({ value, onChange, onSave, routine = false, person
 
     {value.exercises.map((exercise, index) => {
       const best = personalRecords.find((p) => key(p.name) === key(exercise.name)); const known = findExercise(exercise.name); const isCurrent = exercise.sets.includes(current)
+      const last = exercise.name && lastTime(sessions, exercise.name, value.editingId); const beaten = !routine && !value.editingId && newBest(exercise.sets, best)
+      const same = last && last.sets.length === exercise.sets.length && last.sets.every((set, at) => set.weight === exercise.sets[at].weight && set.reps === exercise.sets[at].reps)
       return <section className={`exercise ${isCurrent ? 'is-current' : ''}`} key={exercise.id} aria-label={exercise.name || `Exercise ${index + 1}`}>
         <div className="exercise-head">
           <label><span className="sr-only">Exercise {index + 1} name</span><input required maxLength={100} list="exercise-library" placeholder="Choose or type an exercise" value={exercise.name} onChange={(e) => updateExercise(exercise.id, { name: e.target.value })} /></label>
+          {index > 0 && <button type="button" className="icon-button" aria-label={`Move exercise ${index + 1} up`} onClick={() => moveUp(index)}><Icon name="chevron" className="is-up" /></button>}
           <button type="button" className="icon-button" aria-label={`Remove exercise ${index + 1}`} disabled={value.exercises.length === 1} onClick={() => update({ exercises: value.exercises.filter((e) => e.id !== exercise.id) })}><Icon name="trash" /></button>
         </div>
         {(best || known || !exercise.name) && <div className="exercise-info">
-          {best && <p>Best set: {formatLoad(best.weight)} × {best.reps}</p>}
+          {beaten ? <p className="is-record" role="status"><Icon name="trophy" size={18} />New best set: {formatLoad(beaten.weight)} × {beaten.reps}</p> : best && <p>Best set: {formatLoad(best.weight)} × {best.reps}</p>}
+          {last && <p>Last time, {formatDate(last.date).replace(/ \d{4}$/, '')}: {describeSets(last.sets)}</p>}
+          {last && !same && !exercise.sets.some((set) => set.completed) && <button type="button" className="link" aria-label={`Use last time’s sets for exercise ${index + 1}`} onClick={() => updateExercise(exercise.id, { sets: last.sets.map(newSet) })}>Use these sets</button>}
           {known && <button type="button" className="link" aria-label={`Watch ${known.name} demo`} onClick={() => onVideo(known)}><Icon name="play" size={16} /> Watch demo</button>}
           {!exercise.name && <button type="button" className="link" onClick={() => setPicking(exercise.id)}>Choose from the library</button>}
         </div>}
@@ -85,7 +102,7 @@ export function WorkoutEditor({ value, onChange, onSave, routine = false, person
             {big && equipment(exercise.name, set.weight) !== 'none' && <div className="set-load"><Load name={exercise.name} weight={Number(set.weight) || 0} labels />{caption && <p>{caption}</p>}</div>}
             <Field label={`${label} weight`} visible="kg" value={set.weight} step={2.5} inputStep={0.25} min={0} max={2000} big={big} onChange={(weight) => updateSet(exercise, set.id, { weight })} />
             <Field label={`${label} reps`} visible="reps" value={set.reps} step={1} inputStep={1} min={1} max={1000} big={big} onChange={(reps) => updateSet(exercise, set.id, { reps })} />
-            {!routine && <label className="set-check"><input type="checkbox" aria-label={`Complete exercise ${index + 1} set ${setIndex + 1}`} checked={set.completed} onChange={(e) => { setActiveId(exercise.id); updateSet(exercise, set.id, { completed: e.target.checked }) }} /><span><Icon name="check" />{big && 'Complete set'}</span></label>}
+            {!routine && <label className="set-check"><input type="checkbox" aria-label={`Complete exercise ${index + 1} set ${setIndex + 1}`} checked={set.completed} onChange={(e) => complete(exercise, set, e.target.checked)} /><span><Icon name="check" />{big && 'Complete set'}</span></label>}
             <button type="button" className="icon-button set-remove" disabled={exercise.sets.length === 1} aria-label={`Remove exercise ${index + 1} set ${setIndex + 1}`} onClick={() => updateExercise(exercise.id, { sets: exercise.sets.filter((s) => s.id !== set.id) })}><Icon name="close" size={18} /></button>
           </div>
         })}</div>
@@ -99,7 +116,7 @@ export function WorkoutEditor({ value, onChange, onSave, routine = false, person
       {timer}
       <div className="dock-row">
         <p>{routine ? <><strong>{total} sets</strong><span>{value.exercises.length} {value.exercises.length === 1 ? 'exercise' : 'exercises'}</span></> : <><strong>{done} of {total} sets</strong><span>{formatNumber(volume(value))} kg volume</span></>}</p>
-        {!routine && !timer && !value.editingId && <div className="rest-start" role="group" aria-label="Start a rest timer"><span>Rest</span>{[60, 90, 120].map((seconds) => <button type="button" key={seconds} aria-label={`Rest ${seconds} seconds`} onClick={() => onRest(seconds)}>{seconds} s</button>)}</div>}
+        {!routine && !timer && !value.editingId && <div className="rest-start" role="group" aria-label="Rest timer after each set"><span>Rest after each set</span>{[0, 60, 90, 120].map((seconds) => <button type="button" key={seconds} aria-pressed={rest === seconds} aria-label={seconds ? `Rest ${seconds} seconds` : 'No rest timer'} onClick={() => { onRest(seconds); if (seconds && done > 0) onRestStart(seconds) }}>{seconds ? `${seconds} s` : 'Off'}</button>)}</div>}
         <button className="button primary" type="submit" disabled={busy}>{busy ? 'Saving…' : routine ? 'Save routine' : 'Save workout'}</button>
       </div>
     </div>

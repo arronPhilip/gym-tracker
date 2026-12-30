@@ -50,7 +50,7 @@ export function Overview({ sessions, routines, bodyweights, personalRecords, dra
 
     <div className="split">
       <section><div className="section-head"><h2>Start a routine</h2><button className="link" onClick={() => onPage('routines')}>Manage routines</button></div>
-        {routines.length ? <ul className="rows">{routines.slice(0, 5).map((r) => <li key={r._id}><div><strong>{r.name}</strong><small>{r.exercises.map((e) => e.name).join(', ')}</small></div><button className="button quiet small" aria-label={`Start ${r.name}`} onClick={() => onStartRoutine(r)}>Start</button></li>)}</ul> : <p className="quiet-text">Save exercises, weights and reps as a routine, then start it from here.</p>}
+        {routines.length ? <ul className="rows">{routines.slice(0, 5).map((r) => <li key={r._id}><div><strong>{r.name}</strong><small>{r.exercises.map((e) => e.name).join(', ')}</small></div><button className="button quiet small" aria-label={`Start ${r.name}`} onClick={() => onStartRoutine(r)}>Start</button></li>)}</ul> : <p className="quiet-text">Pick a starter routine or save your own, then start it from here.</p>}
       </section>
       <section><div className="section-head"><h2>Recent workouts</h2><button className="link" onClick={() => onPage('history')}>See history</button></div>
         {sessions.length ? <ul className="rows">{sessions.slice(0, 5).map((s) => <li key={s._id}><div><strong>{s.name}</strong><small>{formatDate(s.date)}{s.legacy ? ', earlier log' : ''}</small></div><b>{formatNumber(volume(s))} kg</b></li>)}</ul> : <p className="quiet-text">Your saved workouts appear here.</p>}

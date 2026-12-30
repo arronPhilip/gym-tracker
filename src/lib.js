@@ -7,7 +7,8 @@ export const formatNumber = (value) => new Intl.NumberFormat('en-GB', { maximumF
 export const formatLoad = (weight) => weight > 0 ? `${formatNumber(weight)} kg` : 'Bodyweight'
 export const formatDate = (value) => new Date(`${value}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 export const newSet = (source = {}) => ({ id: uid(), reps: source.reps ?? 10, weight: source.weight ?? 0, completed: false })
-export const newExercise = (name = '') => ({ id: uid(), name, sets: [newSet(), newSet(), newSet()] })
+/** With `last`, the sets of an earlier day, the new exercise starts from those weights and reps. */
+export const newExercise = (name = '', last) => ({ id: uid(), name, sets: last?.length ? last.map(newSet) : [newSet(), newSet(), newSet()] })
 export const newDraft = () => ({ name: 'My workout', date: today(), notes: '', duration: 0, startedAt: Date.now(), exercises: [newExercise()] })
 export const draftStorageKey = user => `gymtrack.draft.v2:${user.id}`
 function decode64(value) { return Uint8Array.from(atob(value.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0)) }
@@ -49,6 +50,20 @@ export function records(sessions) {
     map.set(nameKey, best)
   }
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name))
+}
+/** The most recent day an exercise was done: its date and completed sets, or null. */
+export function lastTime(sessions, name, exceptId) {
+  let found = null
+  for (const session of sessions) if (session._id !== exceptId && (!found || session.date > found.date)) {
+    const sets = session.exercises.filter((exercise) => key(exercise.name) === key(name)).flatMap((exercise) => exercise.sets.filter((set) => set.completed))
+    if (sets.length) found = { date: session.date, sets: sets.slice(0, 30) }
+  }
+  return found
+}
+/** The completed set that beats the earlier best, heavier or as heavy with more reps, or null. The first time an exercise is done sets the starting point. */
+export function newBest(sets, best) {
+  if (!best) return null
+  return sets.filter((set) => set.completed && (set.weight > best.weight || (set.weight === best.weight && set.reps > best.reps))).reduce((top, set) => !top || set.weight > top.weight || (set.weight === top.weight && set.reps > top.reps) ? set : top, null)
 }
 export function exerciseTrend(sessions, name) {
   const dates = new Map()

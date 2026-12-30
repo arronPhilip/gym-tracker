@@ -102,6 +102,6 @@ test('production content policy allows exercise videos and nothing broader', asy
   await new Promise(resolve => live.once('listening', resolve));
   try {
     const policy = (await fetch(`http://127.0.0.1:${live.address().port}/api/health`)).headers.get('content-security-policy');
-    assert.match(policy, /frame-src https:\/\/accounts\.google\.com https:\/\/www\.youtube-nocookie\.com;/); assert.match(policy, /img-src 'self' data: https:\/\/i\.ytimg\.com;/); assert.match(policy, /default-src 'self';/);
+    assert.match(policy, /frame-src https:\/\/accounts\.google\.com https:\/\/www\.youtube-nocookie\.com;/); assert.match(policy, /img-src 'self' data:;/); assert.match(policy, /default-src 'self';/);
   } finally { await new Promise(resolve => live.close(resolve)); }
 });

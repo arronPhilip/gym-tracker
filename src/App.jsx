@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Brand, Icon, Modal } from './components'
-import { download, newDraft, key, newExercise, readDraft, records, request, today, uid, writeDraft } from './lib'
+import { download, key, lastTime, newDraft, newExercise, readDraft, records, request, today, uid, writeDraft } from './lib'
 import { EXERCISES } from './exercises'
 import { AuthBoundary } from './Auth'
 import { Overview } from './Overview'
@@ -10,9 +10,12 @@ import { Routines } from './Routines'
 import { Progress } from './Progress'
 import { Bodyweight } from './Bodyweight'
 import { ExerciseVideo, Exercises } from './Exercises'
+import { Summary } from './Summary'
 
 const NAV = [['overview', 'grid', 'Overview'], ['workout', 'dumbbell', 'Workout'], ['history', 'history', 'History'], ['exercises', 'play', 'Exercises'], ['progress', 'chart', 'Progress'], ['routines', 'book', 'Routines'], ['bodyweight', 'weight', 'Bodyweight']]
 const pageFromAddress = () => { const id = window.location.hash.slice(1); return NAV.some(([known]) => known === id) ? id : 'overview' }
+const REST_KEY = 'torsa.rest'
+function savedRest() { try { const seconds = Number(localStorage.getItem(REST_KEY)); return [60, 90, 120].includes(seconds) ? seconds : 0 } catch { return 0 } }
 function App() { return <AuthBoundary>{(user, onSignOut) => <TrainingApp key={user.id} user={user} onSignOut={onSignOut} />}</AuthBoundary> }
 function TrainingApp({ user, onSignOut }) {
   const [page, showPage] = useState(pageFromAddress)
@@ -21,6 +24,7 @@ function TrainingApp({ user, onSignOut }) {
   const [draft, setDraft] = useState(null); const [routineDraft, setRoutineDraft] = useState(null)
   const [draftLoaded, setDraftLoaded] = useState(false); const [draftLoading, setDraftLoading] = useState(true)
   const [confirm, setConfirm] = useState(null); const [confirmBusy, setConfirmBusy] = useState(false); const [exportOpen, setExportOpen] = useState(false); const [video, setVideo] = useState(null); const [accountOpen, setAccountOpen] = useState(false)
+  const [finished, setFinished] = useState(null); const [restLength, setRestLength] = useState(savedRest)
   const [librarySearch, setLibrarySearch] = useState('')
   const [storageError, setStorageError] = useState('')
   const [rest, setRest] = useState(null); const [now, setNow] = useState(() => Date.now())
@@ -37,7 +41,7 @@ function TrainingApp({ user, onSignOut }) {
   const personalRecords = useMemo(() => records(data.sessions), [data.sessions])
   // Every page has an address, so the browser's back button and a reload work as people expect.
   const setPage = useCallback((next) => { if (next !== pageFromAddress()) window.history.pushState(null, '', `#${next}`); showPage(next) }, [])
-  useEffect(() => { const back = () => { showPage(pageFromAddress()); setVideo(null); setAccountOpen(false); setExportOpen(false) }; window.addEventListener('popstate', back); return () => window.removeEventListener('popstate', back) }, [])
+  useEffect(() => { const back = () => { showPage(pageFromAddress()); setVideo(null); setAccountOpen(false); setExportOpen(false); setFinished(null) }; window.addEventListener('popstate', back); return () => window.removeEventListener('popstate', back) }, [])
   useEffect(() => { window.scrollTo(0, 0); document.title = `${NAV.find(([id]) => id === page)[2]} | Torsa` }, [page])
   const allExercises = useMemo(() => [...new Set([...EXERCISES, ...data.sessions.flatMap((s) => s.exercises.map((e) => e.name)), ...data.routines.flatMap((r) => r.exercises.map((e) => e.name))])].sort(), [data])
   function replaceDraft(next) {
@@ -57,7 +61,10 @@ function TrainingApp({ user, onSignOut }) {
   async function saveWorkout(value) {
     const duration = value.startedAt ? Math.max(1, Math.round((Date.now() - value.startedAt) / 60000)) : value.duration
     await request(value.editingId ? `sessions/${value.editingId}` : 'sessions', { method: value.editingId ? 'PUT' : 'POST', body: JSON.stringify({ ...value, duration }) })
-    setDraft(null); setRest(null); setPage('history'); setNotice('Workout saved.'); await refresh()
+    setDraft(null); setRest(null); setPage('history')
+    if (value.editingId) setNotice('Workout saved.')
+    else setFinished({ session: { ...value, duration }, records: new Map(personalRecords.map((record) => [key(record.name), record])) })
+    await refresh()
   }
   async function saveRoutine(value) { await request(value.editingId ? `routines/${value.editingId}` : 'routines', { method: value.editingId ? 'PUT' : 'POST', body: JSON.stringify(value) }); setRoutineDraft(null); setNotice('Routine saved.'); await refresh() }
   async function exportData(format) {
@@ -77,13 +84,14 @@ function TrainingApp({ user, onSignOut }) {
   async function signOut() { try { if (draftLoaded) await writeDraft(user, draft); await onSignOut() } catch (err) { setError(err.message) } }
   function addToWorkout(name) {
     setVideo(null)
-    if (!draft) { replaceDraft({ ...newDraft(), exercises: [newExercise(name)] }); return }
+    if (!draft) { replaceDraft({ ...newDraft(), exercises: [newExercise(name, lastTime(data.sessions, name)?.sets)] }); return }
     // Fill the blank exercise a new workout starts with before adding another.
     const blank = draft.exercises.findIndex((e) => !e.name.trim())
     if (blank < 0 && draft.exercises.length >= 30) { setNotice('A workout can hold 30 exercises.'); return }
-    setDraft({ ...draft, exercises: blank < 0 ? [...draft.exercises, newExercise(name)] : draft.exercises.map((e, index) => index === blank ? { ...e, name } : e) })
+    setDraft({ ...draft, exercises: blank < 0 ? [...draft.exercises, newExercise(name, lastTime(data.sessions, name)?.sets)] : draft.exercises.map((e, index) => index === blank ? newExercise(name, lastTime(data.sessions, name)?.sets) : e) })
     setNotice(`${name} added to ${draft.name}.`)
   }
+  function chooseRest(seconds) { setRestLength(seconds); try { localStorage.setItem(REST_KEY, String(seconds)) } catch { /* The choice then lasts until the page closes. */ } }
   function startRest(seconds) { const start = Date.now(); setNow(start); setRest({ end: start + seconds * 1000, total: seconds }) }
   const timer = rest && <RestTimer seconds={Math.max(0, Math.ceil((rest.end - now) / 1000))} total={rest.total} onAdd={() => { const start = Date.now(); const from = Math.max(start, rest.end); setNow(start); setRest({ end: from + 30000, total: Math.round((from - start) / 1000) + 30 }) }} onDismiss={() => setRest(null)} />
   const discardDraft = () => setConfirm({ title: 'Discard workout draft?', message: 'Only the unfinished draft will be removed. Your saved workouts are not affected.', button: 'Discard draft', danger: true, action: () => { setDraft(null); setRest(null) } })
@@ -105,10 +113,10 @@ function TrainingApp({ user, onSignOut }) {
       </div>
       {loading && !mode && !data.sessions.length && !editing ? <p className="loading" role="status">Loading your training data…</p> : <>
         {page === 'overview' && <Overview sessions={data.sessions} routines={data.routines} bodyweights={data.bodyweights} personalRecords={personalRecords} draft={draft} onStart={() => replaceDraft(newDraft())} onStartRoutine={fromRoutine} onResume={() => setPage('workout')} onPage={setPage} onFindMuscle={(muscle) => { setLibrarySearch(muscle); setPage('exercises') }} />}
-        {page === 'workout' && (draft ? <WorkoutEditor value={draft} onChange={setDraft} onSave={saveWorkout} personalRecords={personalRecords} onVideo={setVideo} timer={timer} onRest={startRest} onDiscard={discardDraft} /> : <WorkoutStart routines={data.routines} onStart={() => replaceDraft(newDraft())} onStartRoutine={fromRoutine} />)}
+        {page === 'workout' && (draft ? <WorkoutEditor value={draft} onChange={setDraft} onSave={saveWorkout} sessions={data.sessions} personalRecords={personalRecords} onVideo={setVideo} timer={timer} rest={restLength} onRest={chooseRest} onRestStart={startRest} onDiscard={discardDraft} /> : <WorkoutStart routines={data.routines} last={data.sessions.find((s) => !s.legacy)} onRepeat={(s) => fromRoutine({ ...s, notes: '' })} onPage={setPage} onStart={() => replaceDraft(newDraft())} onStartRoutine={fromRoutine} />)}
         {page === 'history' && <History sessions={data.sessions} onEdit={editSession} onRepeat={(s) => fromRoutine({ ...s, notes: '' })} onDelete={(s) => deleteRecord('sessions', s, 'workout')} onDeleteLegacy={(s) => deleteRecord('legacy', s, 'earlier exercise log')} onStart={() => replaceDraft(newDraft())} />}
         {page === 'exercises' && <Exercises key={librarySearch} initialSearch={librarySearch} onOpen={setVideo} />}
-        {page === 'routines' && (routineDraft ? <WorkoutEditor routine value={routineDraft} onChange={setRoutineDraft} onSave={saveRoutine} personalRecords={personalRecords} onVideo={setVideo} onDiscard={discardRoutine} /> : <Routines routines={data.routines} onCreate={() => setRoutineDraft({ ...newDraft(), name: 'New routine' })} onStart={fromRoutine} onAdd={saveRoutine} onEdit={(r) => setRoutineDraft({ ...structuredClone(r), editingId: r._id })} onDelete={(r) => deleteRecord('routines', r, 'routine')} />)}
+        {page === 'routines' && (routineDraft ? <WorkoutEditor routine value={routineDraft} onChange={setRoutineDraft} onSave={saveRoutine} sessions={data.sessions} personalRecords={personalRecords} onVideo={setVideo} onDiscard={discardRoutine} /> : <Routines routines={data.routines} onCreate={() => setRoutineDraft({ ...newDraft(), name: 'New routine' })} onStart={fromRoutine} onAdd={saveRoutine} onEdit={(r) => setRoutineDraft({ ...structuredClone(r), editingId: r._id })} onDelete={(r) => deleteRecord('routines', r, 'routine')} />)}
         {page === 'progress' && <Progress sessions={data.sessions} personalRecords={personalRecords} onStart={() => replaceDraft(newDraft())} />}
         {page === 'bodyweight' && <Bodyweight entries={data.bodyweights} onSave={async (value, id) => { await request(id ? `bodyweights/${id}` : 'bodyweights', { method: id ? 'PUT' : 'POST', body: JSON.stringify(value) }); setNotice('Bodyweight saved.'); await refresh() }} onDelete={(w) => deleteRecord('bodyweights', w, 'bodyweight entry')} />}
       </>}
@@ -116,6 +124,7 @@ function TrainingApp({ user, onSignOut }) {
     <div className="floating">{notice && <div className="toast" role="status"><Icon name="check" size={18} />{notice}</div>}{timer && !(page === 'workout' && draft) && <div className="floating-timer">{timer}</div>}</div>
     {confirm && <Modal title={confirm.title} onClose={() => { if (!confirmBusy) setConfirm(null) }}><p>{confirm.message}</p><div className="modal-actions"><button className="button quiet" disabled={confirmBusy} onClick={() => setConfirm(null)}>Cancel</button><button className={`button ${confirm.danger ? 'danger' : 'primary'}`} disabled={confirmBusy} onClick={async () => { setConfirmBusy(true); try { await confirm.action(); setConfirm(null) } catch (err) { setError(err.message); setConfirm(null) } finally { setConfirmBusy(false) } }}>{confirmBusy ? 'Working…' : confirm.button}</button></div></Modal>}
     {video && <ExerciseVideo exercise={video} best={personalRecords.find((p) => key(p.name) === key(video.name))} action={page === 'exercises' && <button className="button primary" onClick={() => addToWorkout(video.name)}>{draft ? 'Add to workout' : 'Start a workout with this'}</button>} onClose={() => setVideo(null)} />}
+    {finished && <Summary {...finished} onClose={() => setFinished(null)} />}
     {accountOpen && <Modal title={user.name || 'Your account'} onClose={() => setAccountOpen(false)}><p>{user.email}</p><ul className="account-links">{[['routines', 'book', 'Routines'], ['bodyweight', 'weight', 'Bodyweight']].map(([id, icon, label]) => <li key={id}><button onClick={() => { setAccountOpen(false); setPage(id) }}><Icon name={icon} />{label}</button></li>)}</ul><div className="modal-actions"><button className="button quiet" onClick={signOut}>Sign out</button><button className="button primary" onClick={() => { setAccountOpen(false); setExportOpen(true) }}><Icon name="download" size={18} /> Export your data</button></div></Modal>}
     {exportOpen && <Modal title="Export your data" onClose={() => setExportOpen(false)}><p>JSON includes saved sessions, routines, bodyweight and unchanged earlier exercise logs. CSV includes workout entries only. Unfinished drafts are not exported.</p><div className="modal-actions"><button className="button quiet" onClick={() => exportData('csv')}>Workout CSV</button><button className="button primary" onClick={() => exportData('json')}>Full JSON export</button></div></Modal>}
     <datalist id="exercise-library">{allExercises.map((name) => <option key={name} value={name} />)}</datalist>

@@ -6,7 +6,7 @@ import { Load } from './Load'
 import { BAR_KG, describePlates, loadCaption, PLATES } from './load'
 import { Body } from './BodyMap'
 import { Field } from './Workout'
-import { hasMannequin, MANNEQUIN_NAMES, progressAt, repSeconds } from './mannequin/poses'
+import { progressAt, repSeconds } from './mannequin/poses'
 import { BODY, FULL_WEEK, levelsFor, muscles, muscleSets } from './works'
 import still from './welcome-still.webp'
 import './welcome.css'
@@ -157,20 +157,20 @@ function TryLog() {
 }
 
 function Library() {
-  const [group, setGroup] = useState(MUSCLES[0]); const [name, setName] = useState(LIBRARY.find((item) => hasMannequin(item.name)).name)
+  const [group, setGroup] = useState(MUSCLES[0]); const [name, setName] = useState(LIBRARY[0].name)
   const shown = LIBRARY.filter((item) => item.muscle === group)
-  function open(next) { setGroup(next); const first = LIBRARY.find((item) => item.muscle === next && hasMannequin(item.name)); if (first) setName(first.name) }
+  function open(next) { setGroup(next); setName(LIBRARY.find((item) => item.muscle === next).name) }
   const { main, helping } = muscles(name)
   return <section className="library-tour room" aria-labelledby="library-tour">
-    <div className="library-tour-head"><h2 id="library-tour">{LIBRARY.length} exercises, each with a short video.</h2><p>{MANNEQUIN_NAMES.length} of them also have a 3D mannequin you can turn around. If yours is missing, type its name and log it anyway.</p></div>
+    <div className="library-tour-head"><h2 id="library-tour">{LIBRARY.length} exercises, each one shown in 3D.</h2><p>Turn the mannequin around, slow it down or watch a short video instead. If your exercise is missing, type its name and log it anyway.</p></div>
     <div className="library-tour-figure">
       <Lifter name={name} floor={1.1} label={`3D mannequin showing the ${name.toLowerCase()}`} />
       <p aria-live="polite"><strong>{name}</strong><span>{sentence(listWords(main))} in red{helping.length > 0 && `, ${listWords(helping)} in a lighter shade`}.</span></p>
     </div>
     <div className="library-tour-names">
       <div className="lift-tabs" role="group" aria-label="Muscle group">{MUSCLES.map((item) => <button type="button" key={item} aria-pressed={item === group} onClick={() => open(item)}>{item}</button>)}</div>
-      <ul>{shown.map((item) => <li key={item.name}>{hasMannequin(item.name) ? <button type="button" aria-pressed={item.name === name} aria-label={`Show ${item.name}`} onClick={() => setName(item.name)}>{item.name}</button> : <span>{item.name}</span>}</li>)}</ul>
-      <p>The large names have a mannequin. The small ones have a video only, which plays from YouTube once you are signed in.</p>
+      <ul>{shown.map((item) => <li key={item.name}><button type="button" aria-pressed={item.name === name} aria-label={`Show ${item.name}`} onClick={() => setName(item.name)}>{item.name}</button></li>)}</ul>
+      <p>The videos play from YouTube once you are signed in.</p>
     </div>
   </section>
 }

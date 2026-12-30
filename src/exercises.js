@@ -107,3 +107,5 @@ const byName = new Map(LIBRARY.map((exercise) => [exercise.name.toLowerCase(), e
 /** The library entry for a typed name, ignoring case and outer spaces, or undefined. */
 export const findExercise = (name = '') => byName.get(name.trim().toLowerCase())
 export const EXERCISES = LIBRARY.map((exercise) => exercise.name)
+/** The still picture of a library exercise in `public/exercises`. */
+export const pictureOf = (name) => `${import.meta.env?.BASE_URL ?? '/'}exercises/${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.webp`

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Icon, Modal } from './components'
 import { LIBRARY, MUSCLES } from './exercises'
 import { formatDate, formatLoad } from './lib'
+import { muscles } from './works'
 import { Mannequin } from './mannequin/Mannequin'
 import { hasMannequin, MANNEQUIN_NAMES } from './mannequin/poses'
 
@@ -12,20 +13,20 @@ function Picture({ exercise }) {
   return <span className="picture">{!failed && <img src={`https://i.ytimg.com/vi/${exercise.video}/mqdefault.jpg`} alt="" width="320" height="180" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />}<i><Icon name="play" size={20} /></i></span>
 }
 
-function useLibraryFilter() {
-  const [search, setSearch] = useState(''); const [muscle, setMuscle] = useState(''); const [only3d, setOnly3d] = useState(false)
+function useLibraryFilter(initialSearch = '') {
+  const [search, setSearch] = useState(initialSearch); const [muscle, setMuscle] = useState(''); const [only3d, setOnly3d] = useState(false)
   const words = search.toLowerCase().split(/[\s-]+/).filter(Boolean)
-  const results = LIBRARY.filter((e) => { const text = `${e.name} ${e.muscle} ${USES[e.equipment]}`.toLowerCase(); return (!muscle || e.muscle === muscle) && (!only3d || hasMannequin(e.name)) && words.every((word) => text.includes(word)) })
+  const results = LIBRARY.filter((e) => { const text = `${e.name} ${e.muscle} ${USES[e.equipment]} ${muscles(e.name).main.join(' ')}`.toLowerCase(); return (!muscle || e.muscle === muscle) && (!only3d || hasMannequin(e.name)) && words.every((word) => text.includes(word)) })
   const controls = <div className="library-controls">
-    <label className="search"><Icon name="search" /><input type="search" aria-label="Search exercises" placeholder="Search exercises" value={search} onChange={(e) => setSearch(e.target.value)} /></label>
+    <label className="search"><Icon name="search" /><input type="search" aria-label="Search exercises" placeholder="Search by name or muscle" value={search} onChange={(e) => setSearch(e.target.value)} /></label>
     <div className="lift-tabs" role="group" aria-label="Muscle group">{['', ...MUSCLES].map((name) => <button type="button" key={name} aria-pressed={muscle === name} onClick={() => setMuscle(name)}>{name || 'All'}</button>)}</div>
     <label className="only-3d"><input type="checkbox" checked={only3d} onChange={(e) => setOnly3d(e.target.checked)} />Only show exercises with a 3D mannequin</label>
   </div>
   return { search: search.trim(), results, controls }
 }
 
-export function Exercises({ onOpen }) {
-  const { results, controls } = useLibraryFilter()
+export function Exercises({ onOpen, initialSearch }) {
+  const { results, controls } = useLibraryFilter(initialSearch)
   return <>
     <div className="page-head"><div><h1>Exercises</h1><p>{LIBRARY.length} exercises, each with a short video. {MANNEQUIN_NAMES.length} also have a 3D mannequin you can turn around. You can also log any other exercise by typing its name.</p></div></div>
     {controls}

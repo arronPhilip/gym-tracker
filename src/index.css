@@ -112,19 +112,44 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance:
 @keyframes slide-on { from { transform: translateX(var(--from, 240px)); opacity: 0; } }
 
 /* Overview */
-.main > .hero { max-width: none; margin: -40px calc(-1 * clamp(24px, 4vw, 64px)) 0; }
-.hero > :not(.platform) { max-width: calc(1240px + 2 * clamp(24px, 4vw, 64px)); margin-inline: auto; padding-inline: clamp(24px, 4vw, 64px); }
-.hero-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding-top: 44px; }
-.hero h1 { font-size: clamp(2.25rem, 5.2vw, 4.75rem); font-weight: 800; font-stretch: 125%; line-height: 1; letter-spacing: -.022em; }
-.hero h1 span { display: block; }
-.hero h1 small { font-size: .5em; font-weight: 640; letter-spacing: -.01em; white-space: nowrap; }
-.hero h1 .hero-note { font-size: 1.125rem; font-weight: 450; font-stretch: 100%; letter-spacing: 0; line-height: 1.45; margin-top: 14px; }
-.hero-action { display: grid; justify-items: end; gap: 8px; }
+/* The body map is a dark room in both themes, so the red muscles are the brightest thing on the page. */
+.main > .body-map { max-width: none; margin: -40px calc(-1 * clamp(24px, 4vw, 64px)) 0; }
+.body-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 0 clamp(16px, 3vw, 48px); padding: 44px clamp(24px, 4vw, 64px) 28px; background: #15191c; color: #eef1f2; --edge: #6c767c; --muted: #b3bcc1; --action: #eef1f2; --on-action: #14171a; --ground: #15191c; --ink: #eef1f2; }
+.body-map-text { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; max-width: 580px; }
+.body-map h1 { font-size: clamp(2rem, 3.5vw, 3.25rem); font-weight: 800; font-stretch: 125%; line-height: 1.02; letter-spacing: -.022em; }
+.body-map-note { font-size: 1.125rem; color: var(--muted); max-width: 36ch; }
+.body-map .lift-tabs { margin-top: 8px; }
+.muscle-bars { width: 100%; }
+.muscle-bars button { display: grid; grid-template-columns: 124px minmax(0, 1fr) 72px; align-items: center; gap: 14px; width: calc(100% + 20px); min-height: 40px; margin-inline: -10px; padding: 0 10px; border-radius: 8px; text-align: left; }
+.muscle-bars i { display: block; height: 10px; border-radius: 3px; overflow: hidden; background: #ffffff14; }
+.muscle-bars b { display: block; height: 100%; background: #e0423d; transform-origin: left; transition: transform .28s var(--ease); }
+.muscle-bars strong { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.muscle-bars [aria-pressed=true] { background: #ffffff1a; }
+.muscle-bars [aria-pressed=true] b { background: #3f7ff0; }
+@media (hover: hover) { .muscle-bars button:hover:not([aria-pressed=true]) { background: #ffffff0d; } }
+.muscle-detail { min-height: 88px; }
+.muscle-detail p { max-width: 56ch; }
+.muscle-detail strong, .muscle-detail span { display: block; }
+.muscle-detail span { color: var(--muted); font-size: .9375rem; }
+.body-map-figure { display: flex; flex-direction: column; min-width: 0; }
+.body-map-figure > p { color: var(--muted); font-size: .875rem; text-align: center; text-wrap: balance; }
+.body-stage { position: relative; flex: 1; min-height: clamp(420px, 40vw, 620px); }
+.body-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; transition: opacity .25s var(--ease); }
+.body-stage canvas:active { cursor: grabbing; }
+.body-stage.is-loading canvas { opacity: 0; }
+.body-stage > p { position: absolute; inset: 40% 20px auto; text-align: center; }
+.main > .hero { margin-top: 64px; }
+.hero-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+.hero h2 { font-size: clamp(1.75rem, 3.4vw, 3rem); font-weight: 800; font-stretch: 125%; line-height: 1; letter-spacing: -.022em; }
+.hero h2 span { display: block; }
+.hero h2 small { font-size: .5em; font-weight: 640; letter-spacing: -.01em; white-space: nowrap; }
+.hero-head p { font-weight: 560; text-align: right; }
+.hero-head p span { display: block; color: var(--muted); font-weight: 420; }
+.hero-action { display: grid; justify-items: start; gap: 8px; }
 .hero-action small { font-size: .9375rem; color: var(--muted); }
-.hero .platform { height: clamp(190px, 19.5vw, 370px); margin-top: 20px; }
-.hero-foot { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px 40px; padding-block: 18px 0; }
-.hero-foot p { font-weight: 560; }
-.hero-foot p span { display: block; color: var(--muted); font-weight: 420; }
+.hero .platform { height: clamp(160px, 16vw, 260px); margin-top: 20px; }
+.hero-foot { padding-top: 18px; }
+.hero-foot .lift-tabs { justify-content: flex-start; }
 .lift-tabs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .lift-tabs button { min-height: 42px; padding: 0 14px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--edge); font-size: .9375rem; }
 .lift-tabs [aria-pressed=true] { background: var(--action); color: var(--on-action); font-weight: 620; box-shadow: none; }
@@ -148,6 +173,9 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance:
 .totals .link { font-weight: inherit; letter-spacing: inherit; min-height: 44px; margin-block: -5px; }
 .totals dt, .record-numbers dt { font-size: .9375rem; color: var(--muted); }
 .totals dd, .record-numbers dd { font-size: 1.5rem; font-weight: 700; font-stretch: var(--wide); letter-spacing: -.02em; }
+
+.account-links { margin-top: 14px; border-top: 1px solid var(--line); }
+.account-links button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; border-bottom: 1px solid var(--line); font-weight: 560; }
 
 /* Charts */
 .chart { touch-action: pan-y; }
@@ -387,18 +415,19 @@ dialog p { color: var(--muted); overflow-wrap: anywhere; }
 @media (max-width: 900px) {
   .rail { inset: auto 0 0; width: auto; padding: 0 4px env(safe-area-inset-bottom); display: block; }
   .rail > .brand, .rail-account { display: none; }
-  .rail nav { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; margin: 0 auto; max-width: 640px; }
+  .rail nav { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin: 0 auto; max-width: 640px; }
   .nav-item { position: relative; flex-direction: column; justify-content: center; gap: 4px; min-height: 62px; padding: 0; font-size: .6875rem; border-radius: 0; }
-  /* Seven tabs don't fit a phone. Bodyweight opens from the overview totals and the account menu. */
-  .nav-bodyweight { display: none; }
+  /* Seven tabs don't fit a phone. Routines and bodyweight open from the overview and the account menu. */
+  .nav-routines, .nav-bodyweight { display: none; }
   .nav-item[aria-current] { background: none; color: #fff; box-shadow: inset 0 3px 0 #eef1f2; }
   .draft-dot { position: absolute; top: 9px; left: calc(50% + 9px); margin: 0; }
   .phone-bar { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 15; padding: calc(6px + env(safe-area-inset-top)) 10px 6px 20px; background: var(--ground); border-bottom: 1px solid var(--line); }
   .main { margin-left: 0; padding: 24px 20px calc(100px + env(safe-area-inset-bottom)); }
-  .main > .hero { margin: -24px -20px 0; }
-  .hero > :not(.platform) { padding-inline: 20px; }
-  .hero-head { padding-top: 26px; }
-  .hero-foot { flex-direction: column; }
+  .main > .body-map { margin: -24px -20px 0; }
+  .body-map { grid-template-columns: minmax(0, 1fr); padding: 24px 20px 20px; }
+  .body-map-text { max-width: none; }
+  .body-map-figure { order: -1; margin-bottom: 20px; }
+  .body-stage { min-height: min(44dvh, 400px); }
   .lift-tabs { justify-content: flex-start; }
   .split, .split.wide-left, .progress, .start-options { grid-template-columns: minmax(0, 1fr); }
   .split, .main > .totals { margin-top: 48px; }
@@ -411,7 +440,9 @@ dialog p { color: var(--muted); overflow-wrap: anywhere; }
 @media (max-width: 620px) {
   .is-editing ~ .floating .toast { margin-bottom: 142px; }
   .page-head { flex-wrap: wrap; margin-bottom: 24px; }
-  .hero-head { flex-direction: column; gap: 18px; }
+  .hero-head { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .hero-head p { text-align: left; }
+  .muscle-bars button { grid-template-columns: 112px minmax(0, 1fr) 62px; gap: 10px; }
   .hero-action { width: 100%; justify-items: stretch; }
   .hero .platform { height: 200px; margin-top: 10px; }
   .hero-action small { text-align: center; }

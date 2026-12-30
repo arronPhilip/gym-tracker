@@ -68,10 +68,10 @@ export function createMannequin(canvas, name = '', { body: alone = false } = {})
   // Muscles share one mesh whose points are worked out again for every pose
   const row = AROUND + 1, perMuscle = RINGS * row, total = MUSCLES.length * 2 * perMuscle; const flesh = new BufferGeometry(); const points = new Float32Array(total * 3), normals = new Float32Array(total * 3)
   const colors = new Float32Array(total * 3)
-  /** Colours every muscle. `level` gives 0 for a muscle at rest up to 1 for full red. */
+  /** Colours every muscle. `level` gives 0 for a muscle at rest up to 1 for full red, or a colour of its own. */
   function paint(level) {
     const tendon = new Color('#e6e3da'), rest = new Color('#b9c0c3'), warm = new Color('#e08d80'), full = new Color('#d5332e'), belly = new Color(), tint = new Color()
-    for (let n = 0; n < MUSCLES.length * 2; n++) { const muscle = MUSCLES[n % MUSCLES.length]; const amount = level(muscle.muscle); if (amount <= 0.5) belly.lerpColors(rest, warm, amount * 2); else belly.lerpColors(warm, full, amount * 2 - 1)
+    for (let n = 0; n < MUSCLES.length * 2; n++) { const muscle = MUSCLES[n % MUSCLES.length]; const amount = level(muscle.muscle); if (typeof amount === 'string') belly.set(amount); else if (amount <= 0.5) belly.lerpColors(rest, warm, amount * 2); else belly.lerpColors(warm, full, amount * 2 - 1)
       for (let ring = 0; ring < RINGS; ring++) for (let turn = 0; turn < row; turn++) { const at = n * perMuscle + ring * row + turn; const t = ring / (RINGS - 1); const { ends = 0.3 } = muscle
         tint.copy(tendon).lerp(belly, Math.min(1, Math.max(0, (fullness(muscle, t) - ends * 0.9) / (1 - ends) * 2.6))).toArray(colors, at * 3) } }
     if (flesh.attributes.color) flesh.attributes.color.needsUpdate = true

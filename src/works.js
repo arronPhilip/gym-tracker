@@ -35,3 +35,7 @@ export function muscleSets(sessions, from = '', to = '9999') {
   }
   return totals
 }
+/** Ten sets a week for one muscle is shown as full red. */
+export const FULL_WEEK = 10
+/** How red each muscle is on the body, from 0 to 1. Even half a set is visible. */
+export const levelsFor = (totals, full) => Object.fromEntries(Object.entries(totals).map(([muscle, sets]) => [muscle, sets ? 0.16 + 0.84 * Math.min(1, sets / full) : 0]))

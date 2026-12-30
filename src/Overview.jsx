@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Chart, Icon } from './components'
 import { exerciseTrend, formatDate, formatLoad, formatNumber, key, localDate, today, volume } from './lib'
+import { BodyMap } from './BodyMap'
 import { Load } from './Load'
 import { loadCaption } from './load'
 
@@ -21,7 +22,7 @@ function mainLifts(sessions, personalRecords) {
   return [...personalRecords].sort((a, b) => (b.weight > 0) - (a.weight > 0) || days.get(key(b.name)) - days.get(key(a.name)) || b.weight - a.weight).slice(0, 5)
 }
 
-export function Overview({ sessions, routines, bodyweights, personalRecords, draft, onStart, onStartRoutine, onResume, onPage }) {
+export function Overview({ sessions, routines, bodyweights, personalRecords, draft, onStart, onStartRoutine, onResume, onPage, onFindMuscle }) {
   const [selection, setSelection] = useState('')
   const logged = sessions.filter((s) => !s.legacy)
   const weeks = weeklySessions(logged); const tallest = Math.max(4, ...weeks.map((week) => week.count))
@@ -32,17 +33,13 @@ export function Overview({ sessions, routines, bodyweights, personalRecords, dra
   const start = <div className="hero-action"><button className="button primary large" onClick={draft ? onResume : onStart}>{draft ? 'Resume workout' : 'Start a workout'}</button>{draft && <small>{draft.name} is unfinished</small>}</div>
 
   return <>
-    <section className="hero" aria-label="Best lift">
-      <div className="hero-head">
-        {lift ? <h1>{lift.name}<span>{formatLoad(lift.weight)} <small>× {lift.reps}</small></span></h1> : <h1>The bar is empty<span className="hero-note">Save your first workout and your best lift appears here.</span></h1>}
-        {start}
-      </div>
-      <div className="platform">{lift ? <Load key={lift.name} name={lift.name} weight={lift.weight} labels /> : <Load plates={[]} />}</div>
-      {lift && <div className="hero-foot">
-        <p>Best set, {formatDate(lift.date)}{caption && <span>{caption}</span>}</p>
-        {lifts.length > 1 && <div className="lift-tabs" role="group" aria-label="Choose a lift">{lifts.map((item) => <button key={item.name} aria-pressed={item === lift} onClick={() => setSelection(item.name)}>{item.name}</button>)}</div>}
-      </div>}
-    </section>
+    <BodyMap sessions={sessions} onFind={onFindMuscle} action={start} />
+
+    {lift && <section className="hero" aria-label="Best lift">
+      <div className="hero-head"><h2>{lift.name}<span>{formatLoad(lift.weight)} <small>× {lift.reps}</small></span></h2><p>Best set, {formatDate(lift.date)}{caption && <span>{caption}</span>}</p></div>
+      <div className="platform"><Load key={lift.name} name={lift.name} weight={lift.weight} labels /></div>
+      {lifts.length > 1 && <div className="hero-foot"><div className="lift-tabs" role="group" aria-label="Choose a lift">{lifts.map((item) => <button key={item.name} aria-pressed={item === lift} onClick={() => setSelection(item.name)}>{item.name}</button>)}</div></div>}
+    </section>}
 
     {sessions.length > 0 && <div className="split wide-left">
       <section><div className="section-head"><h2>{lift?.name || 'Strength'} over time</h2><button className="link" onClick={() => onPage('progress')}>See all lifts</button></div><Chart points={lift ? exerciseTrend(sessions, lift.name) : []} label={`${lift?.name}, heaviest completed set each day`} /><p className="hint">Heaviest completed set each day</p></section>

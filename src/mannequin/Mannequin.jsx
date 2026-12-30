@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../components'
+import { listWords } from '../lib'
 import { muscles } from '../works'
 import { progressAt, repSeconds } from './poses'
 
 const TURN = Math.PI / 4
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
-const list = (words) => words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0]
 
 /** An animated 3D figure doing one exercise. The 3D code is only downloaded when this is shown. */
 export function Mannequin({ name }) {
@@ -48,6 +48,6 @@ export function Mannequin({ name }) {
       <button type="button" aria-pressed={slow} onClick={() => setSlow(!slow)}>Slow</button>
       <button type="button" onClick={() => turn(-TURN / 0.009)}><Icon name="turn" size={18} />Turn</button>
     </div>
-    <p className="mannequin-note"><span><i aria-hidden="true" />Main muscles in red: {list(main)}.</span>{helping.length > 0 && <span><i className="is-helping" aria-hidden="true" />Helping in a lighter shade: {list(helping)}.</span>}<span>Drag to look around.</span></p>
+    <p className="mannequin-note"><span><i aria-hidden="true" />Main muscles in red: {listWords(main)}.</span>{helping.length > 0 && <span><i className="is-helping" aria-hidden="true" />Helping in a lighter shade: {listWords(helping)}.</span>}<span>Drag to look around.</span></p>
   </div>
 }

@@ -78,3 +78,6 @@ export function download(data, filename, type = 'application/json') {
   const link = document.createElement('a'); link.href = url; link.download = filename; link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
+export const listWords = (words) => words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0] || ''
+export const sentence = (text) => text.charAt(0).toUpperCase() + text.slice(1)
+export const setCount = (sets) => `${formatNumber(sets)} ${sets === 1 ? 'set' : 'sets'}`

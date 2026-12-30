@@ -25,7 +25,7 @@ const paths = {
   search: <><circle cx="10" cy="10" r="6" /><path d="m15 15 6 6" /></>,
 }
 export function Icon({ name, size = 20, ...props }) { return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{paths[name] || paths.dumbbell}</svg> }
-export function Brand({ onClick }) { return <a className="brand" href="/" onClick={onClick}><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="0" y="11" width="26" height="4" fill="currentColor" /><rect x="4" y="1" width="6" height="24" rx="1.5" fill="var(--plate-25)" /><rect x="11" y="4" width="5" height="18" rx="1.5" fill="var(--plate-15)" /><rect x="17" y="7.5" width="4" height="11" rx="1.5" fill="var(--plate-10)" /></svg>GymTrack</a> }
+export function Brand({ onClick }) { return <a className="brand" href="/" onClick={onClick}><svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true"><path d="M10.4 2.4c0 1.3-.9 2-2.6 2.5C4.6 5.8 2.3 6.4 1.6 9.2L.7 13.4h5.1l1.1-1.6.9 3.8-.7 8h11.8l-.7-8 .9-3.8 1.1 1.6h5.1l-.9-4.2c-.7-2.8-3-3.4-6.2-4.3-1.7-.5-2.6-1.2-2.6-2.5z" fill="currentColor" /><path d="M12.3 7.6v4.1c0 1-.8 1.7-2.2 1.7-1.7 0-2.7-1-2.7-2.8 0-1.9 1.3-3 3-3zm1.4 0v4.1c0 1 .8 1.7 2.2 1.7 1.7 0 2.7-1 2.7-2.8 0-1.9-1.3-3-3-3z" fill="var(--plate-25)" /></svg>Torsa</a> }
 export function Empty({ title, children, action }) { return <div className="empty"><h3>{title}</h3><p>{children}</p>{action}</div> }
 export function Modal({ title, children, onClose, wide = false }) {
   const ref = useRef(null); const titleId = useId()

@@ -97,6 +97,8 @@ const MOVES = {
   'Mountain climber': (k) => { const back = [-0.72, 0.13, 0.1], tucked = [0.02, 0.24, 0.1]; return plank(0, { feet: mix(tucked, back, k), toes: mix(-40, -72, k), knee: [1, -0.4, 0.1], left: { feet: mix(back, tucked, k), toes: mix(-72, -40, k), knee: [1, -0.4, 0.1] } }) },
   'Kettlebell swing': (k) => { const body = { ...STAND, hip: mix([-0.29, 0.78], [0, 0.925], k), lean: mix(58, -2, k), feet: [0, BONES.ankle, 0.2], knee: [1, 0, 0.2] }; const { shoulder } = torso(body); const angle = rad(mix(-24, 84, k)); return { ...body, hands: [shoulder[0] + 0.585 * Math.sin(angle), shoulder[1] - 0.585 * Math.cos(angle), 0.05], elbow: [-0.3, -0.4, 1], kettlebell: true } },
 }
+/** Standing still with open hands and breathing, for showing the body on its own. */
+const standing = (k) => ({ ...STAND, lean: -k * 0.8, shrug: k * 0.006, feet: [0, BONES.ankle, 0.13], hands: [0.05, 0.86, 0.33], elbow: [-1, 0, 0.5] })
 const ALTERNATE = new Set(['Mountain climber'])
 
 export const hasMannequin = (name) => Object.hasOwn(MOVES, name)
@@ -121,9 +123,9 @@ export function bendJoint(root, target, first, second, pole) {
   return { joint: root.map((value, index) => value + unit[index] * forward + side[index] * out), side, end: root.map((value, index) => value + unit[index] * reach), short: Math.abs(full - reach) }
 }
 
-/** Every joint position for an exercise at a point in its movement. */
+/** Every joint position for an exercise at a point in its movement. With no exercise the body stands still. */
 export function solve(name, k) {
-  const pose = MOVES[name](k); const body = torso(pose)
+  const pose = (MOVES[name] || standing)(k); const body = torso(pose)
   const sides = [1, -1].map((side) => {
     const own = { ...pose, ...(side < 0 ? pose.left : undefined) }; const flip = ([x, y, z = 0]) => [x, y, z * side]
     const hip = [...pose.hip, BONES.hipHalf * side], shoulder = [...body.shoulder, BONES.shoulderHalf * side]

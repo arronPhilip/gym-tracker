@@ -1,4 +1,4 @@
-# Protected GymTrack deployment
+# Protected Torsa deployment
 
 Status: commit `b55c8ba` is deployed to the Render Free service `gymtrack-arron`. `/api/health` returned MongoDB mode and the deployed frontend includes individual earlier-log deletion. Google sign-in still needs an end-to-end check because the hosted origin was rejected by the Google OAuth client. Add `https://gymtrack-arron.onrender.com` to the existing Web OAuth client's authorized JavaScript origins; Google ID-token verification does not require a client secret.
 

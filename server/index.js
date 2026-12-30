@@ -30,10 +30,10 @@ async function start() {
   }
   const host = production ? '0.0.0.0' : '127.0.0.1';
   const server = createApp(testMode ? memoryStore() : mongoStore, testMode ? { auth: { store: require('./auth').memoryAuthStore() } } : {}).listen(port, host, () => {
-    console.log(`GymTrack listening on ${host}:${port} (${testMode ? 'isolated in-memory TEST mode' : 'MongoDB connected'}). Workout data requires Google sign-in.`);
+    console.log(`Torsa listening on ${host}:${port} (${testMode ? 'isolated in-memory TEST mode' : 'MongoDB connected'}). Workout data requires Google sign-in.`);
   });
-  server.on('error', () => { console.error('Cannot start GymTrack. The local port may already be in use.'); process.exitCode = 1; mongoose.disconnect(); });
+  server.on('error', () => { console.error('Cannot start Torsa. The local port may already be in use.'); process.exitCode = 1; mongoose.disconnect(); });
   async function stop() { server.close(); await mongoose.disconnect(); process.exit(0); }
   process.on('SIGINT', stop); process.on('SIGTERM', stop);
 }
-start().catch(() => { console.error('GymTrack could not start. Check server/.env MONGO_URI, your internet connection and MongoDB access settings. Credentials have not been printed.'); process.exitCode = 1; });
+start().catch(() => { console.error('Torsa could not start. Check server/.env MONGO_URI, your internet connection and MongoDB access settings. Credentials have not been printed.'); process.exitCode = 1; });

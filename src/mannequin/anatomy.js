@@ -2,24 +2,6 @@
 // A muscle runs between attachment points that are fixed to bones, so it stretches, shortens and wraps as the joints move.
 import { solve } from './poses.js'
 
-// What each exercise works: the main muscles, then the ones that help.
-const WORKS = {
-  Squat: ['quads, glutes', 'inner thighs, lower back'], 'Front squat': ['quads', 'glutes, inner thighs, lower back'], 'Goblet squat': ['quads, glutes', 'inner thighs'],
-  Deadlift: ['glutes, hamstrings, lower back', 'quads, upper traps, lats, forearms'], 'Sumo deadlift': ['glutes, quads, inner thighs', 'hamstrings, lower back, upper traps, forearms'], 'Romanian deadlift': ['hamstrings, glutes', 'lower back, forearms'], 'Good morning': ['hamstrings, glutes', 'lower back'],
-  'Hip thrust': ['glutes', 'hamstrings, quads'], 'Glute bridge': ['glutes', 'hamstrings'], 'Reverse lunge': ['quads, glutes', 'hamstrings, inner thighs'], 'Bulgarian split squat': ['quads, glutes', 'hamstrings, inner thighs'], 'Leg press': ['quads', 'glutes, inner thighs'],
-  'Leg extension': ['quads', ''], 'Leg curl': ['hamstrings', 'calves'], 'Calf raise': ['calves', ''], 'Kettlebell swing': ['glutes, hamstrings', 'lower back, quads'],
-  'Barbell bench press': ['chest', 'triceps, front shoulders'], 'Close-grip bench press': ['triceps', 'chest, front shoulders'], 'Dumbbell bench press': ['chest', 'triceps, front shoulders'], 'Dumbbell fly': ['chest', 'front shoulders'],
-  'Incline barbell bench press': ['upper chest', 'chest, front shoulders, triceps'], 'Incline dumbbell press': ['upper chest', 'chest, front shoulders, triceps'], 'Incline dumbbell fly': ['upper chest', 'chest, front shoulders'], 'Push-up': ['chest', 'triceps, front shoulders, abs'],
-  'Pull-up': ['lats', 'biceps, mid back, forearms'], 'Chin-up': ['lats, biceps', 'mid back, forearms'], 'Lat pulldown': ['lats', 'biceps, mid back, forearms'], 'Barbell row': ['lats, mid back', 'biceps, rear shoulders, lower back, forearms'], 'Dumbbell row': ['lats, mid back', 'biceps, rear shoulders, forearms'], 'Seated cable row': ['lats, mid back', 'biceps, rear shoulders, forearms'],
-  'Face pull': ['rear shoulders, mid back', 'side shoulders, biceps'], 'Rear delt fly': ['rear shoulders', 'mid back'], 'Overhead press': ['front shoulders, side shoulders', 'triceps, upper traps, upper chest'], 'Dumbbell shoulder press': ['front shoulders, side shoulders', 'triceps, upper traps'],
-  'Lateral raise': ['side shoulders', 'upper traps'], 'Front raise': ['front shoulders', 'side shoulders, upper chest'], 'Upright row': ['side shoulders, upper traps', 'front shoulders, biceps'], 'Barbell shrug': ['upper traps', 'forearms'], 'Dumbbell shrug': ['upper traps', 'forearms'],
-  'Biceps curl': ['biceps', 'forearms'], 'Hammer curl': ['biceps, forearms', ''], 'Barbell curl': ['biceps', 'forearms'], 'Skull crusher': ['triceps', ''], 'Overhead triceps extension': ['triceps', ''], 'Triceps pushdown': ['triceps', ''],
-  Crunch: ['abs', 'obliques'], 'Hanging leg raise': ['abs', 'obliques, front hips'], 'Hanging knee raise': ['abs', 'obliques, front hips'], 'Dead bug': ['abs', 'obliques, front hips'], 'Mountain climber': ['abs', 'front hips, quads, front shoulders'],
-}
-const words = (text) => text.split(', ').filter(Boolean)
-/** The muscles an exercise works, as `{ main, helping }` lists of names. */
-export const muscles = (name) => { const [main, helping] = WORKS[name]; return { main: words(main), helping: words(helping) } }
-
 // Attachment points are [part, forward, along, out] in metres. Forward is the front of the part and out is away from the body's middle.
 // pelvis and chest: `along` goes up the spine, from the hips and from the waist. thigh, shin, arm and forearm: `along` goes down the limb from its upper joint.
 // shoulder and hipJoint sit on the joint and turn half as far as the limb, which carries a muscle around it.

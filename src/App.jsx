@@ -11,10 +11,11 @@ import { Progress } from './Progress'
 import { Bodyweight } from './Bodyweight'
 import { ExerciseVideo, Exercises } from './Exercises'
 
-const NAV = [['dashboard', 'grid', 'Overview'], ['workout', 'dumbbell', 'Workout'], ['history', 'history', 'History'], ['exercises', 'play', 'Exercises'], ['routines', 'book', 'Routines'], ['progress', 'chart', 'Progress'], ['bodyweight', 'weight', 'Bodyweight']]
+const NAV = [['overview', 'grid', 'Overview'], ['workout', 'dumbbell', 'Workout'], ['history', 'history', 'History'], ['exercises', 'play', 'Exercises'], ['routines', 'book', 'Routines'], ['progress', 'chart', 'Progress'], ['bodyweight', 'weight', 'Bodyweight']]
+const pageFromAddress = () => { const id = window.location.hash.slice(1); return NAV.some(([known]) => known === id) ? id : 'overview' }
 function App() { return <AuthBoundary>{(user, onSignOut) => <TrainingApp key={user.id} user={user} onSignOut={onSignOut} />}</AuthBoundary> }
 function TrainingApp({ user, onSignOut }) {
-  const [page, setPage] = useState('dashboard')
+  const [page, showPage] = useState(pageFromAddress)
   const [data, setData] = useState({ sessions: [], routines: [], bodyweights: [] })
   const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [notice, setNotice] = useState(''); const [mode, setMode] = useState('')
   const [draft, setDraft] = useState(null); const [routineDraft, setRoutineDraft] = useState(null)
@@ -33,7 +34,10 @@ function TrainingApp({ user, onSignOut }) {
   useEffect(() => { if (!rest) return; const id = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(id) }, [rest])
   useEffect(() => { if (!notice) return; const id = setTimeout(() => setNotice(''), 7000); return () => clearTimeout(id) }, [notice])
   const personalRecords = useMemo(() => records(data.sessions), [data.sessions])
-  useEffect(() => { window.scrollTo(0, 0) }, [page])
+  // Every page has an address, so the browser's back button and a reload work as people expect.
+  const setPage = useCallback((next) => { if (next !== pageFromAddress()) window.history.pushState(null, '', `#${next}`); showPage(next) }, [])
+  useEffect(() => { const back = () => { showPage(pageFromAddress()); setVideo(null); setAccountOpen(false); setExportOpen(false) }; window.addEventListener('popstate', back); return () => window.removeEventListener('popstate', back) }, [])
+  useEffect(() => { window.scrollTo(0, 0); document.title = `${NAV.find(([id]) => id === page)[2]} | Torsa` }, [page])
   const allExercises = useMemo(() => [...new Set([...EXERCISES, ...data.sessions.flatMap((s) => s.exercises.map((e) => e.name)), ...data.routines.flatMap((r) => r.exercises.map((e) => e.name))])].sort(), [data])
   function replaceDraft(next) {
     const action = () => { setDraft(next); setPage('workout'); setRest(null); setNotice('') }
@@ -58,13 +62,13 @@ function TrainingApp({ user, onSignOut }) {
   async function exportData(format) {
     try {
       const exported = await request('export')
-      if (format === 'json') download(JSON.stringify(exported, null, 2), `gymtrack-${today()}.json`)
+      if (format === 'json') download(JSON.stringify(exported, null, 2), `torsa-${today()}.json`)
       else {
         const cell = (value) => { let text = String(value ?? ''); if (typeof value === 'string' && /^[\s]*[=+\-@]/.test(text)) text = `'${text}`; return `"${text.replaceAll('"', '""')}"` }
         const rows = [['Date', 'Workout', 'Exercise', 'Set', 'Reps', 'Weight (kg)', 'Completed', 'Source']]
         for (const s of exported.sessions) for (const e of s.exercises) e.sets.forEach((set, i) => rows.push([s.date, s.name, e.name, i + 1, set.reps, set.weight, set.completed, 'Session']))
         for (const w of exported.earlierExerciseLogs) rows.push([new Date(w.date).toISOString().slice(0, 10), w.exercise, w.exercise, `${w.sets} sets`, w.reps, w.weight, true, 'Earlier log'])
-        download('\uFEFF' + rows.map((row) => row.map(cell).join(',')).join('\r\n'), `gymtrack-workouts-${today()}.csv`, 'text/csv;charset=utf-8')
+        download('\uFEFF' + rows.map((row) => row.map(cell).join(',')).join('\r\n'), `torsa-workouts-${today()}.csv`, 'text/csv;charset=utf-8')
       }
       setExportOpen(false); setNotice(format === 'json' ? 'Full data export downloaded.' : 'Workout CSV downloaded. Use JSON to include routines and bodyweight.')
     } catch (err) { setError(err.message) }
@@ -87,11 +91,11 @@ function TrainingApp({ user, onSignOut }) {
   if (draftLoading) return <main className="splash"><Brand /><p role="status">Unlocking your private draft…</p></main>
   return <div className="app">
     <aside className="rail">
-      <Brand onClick={(e) => { e.preventDefault(); setPage('dashboard') }} />
+      <Brand onClick={(e) => { e.preventDefault(); setPage('overview') }} />
       <nav aria-label="Main navigation">{NAV.map(([id, icon, label]) => <button key={id} className={`nav-item nav-${id}`} aria-current={page === id ? 'page' : undefined} onClick={() => setPage(id)}><Icon name={icon} /><span>{label}</span>{id === 'workout' && draft && <i className="draft-dot" role="img" aria-label="Unfinished workout" />}</button>)}</nav>
       <div className="rail-account"><p>{user.name || user.email}</p><button onClick={() => setExportOpen(true)}><Icon name="download" size={17} /> Export your data</button><button onClick={signOut}>Sign out</button></div>
     </aside>
-    <header className="phone-bar"><Brand onClick={(e) => { e.preventDefault(); setPage('dashboard') }} /><button className="icon-button" aria-label="Account and export" onClick={() => setAccountOpen(true)}><Icon name="user" size={22} /></button></header>
+    <header className="phone-bar"><Brand onClick={(e) => { e.preventDefault(); setPage('overview') }} /><button className="icon-button" aria-label="Account and export" onClick={() => setAccountOpen(true)}><Icon name="user" size={22} /></button></header>
     <main className={`main ${editing ? 'is-editing' : ''}`}>
       <div className="banners">
         {mode === 'test' && <div className="banner">Test mode. These workouts are temporary and are not your saved data.</div>}
@@ -99,7 +103,7 @@ function TrainingApp({ user, onSignOut }) {
         {storageError && <div className="banner error" role="alert">{storageError}</div>}
       </div>
       {loading && !data.sessions.length && !editing ? <p className="loading" role="status">Loading your training data…</p> : <>
-        {page === 'dashboard' && <Overview sessions={data.sessions} routines={data.routines} bodyweights={data.bodyweights} personalRecords={personalRecords} draft={draft} onStart={() => replaceDraft(newDraft())} onStartRoutine={fromRoutine} onResume={() => setPage('workout')} onPage={setPage} />}
+        {page === 'overview' && <Overview sessions={data.sessions} routines={data.routines} bodyweights={data.bodyweights} personalRecords={personalRecords} draft={draft} onStart={() => replaceDraft(newDraft())} onStartRoutine={fromRoutine} onResume={() => setPage('workout')} onPage={setPage} />}
         {page === 'workout' && (draft ? <WorkoutEditor value={draft} onChange={setDraft} onSave={saveWorkout} personalRecords={personalRecords} onVideo={setVideo} timer={timer} onRest={startRest} onDiscard={discardDraft} /> : <WorkoutStart routines={data.routines} onStart={() => replaceDraft(newDraft())} onStartRoutine={fromRoutine} />)}
         {page === 'history' && <History sessions={data.sessions} onEdit={editSession} onDelete={(s) => deleteRecord('sessions', s, 'workout')} onDeleteLegacy={(s) => deleteRecord('legacy', s, 'earlier exercise log')} onStart={() => replaceDraft(newDraft())} />}
         {page === 'exercises' && <Exercises onOpen={setVideo} />}

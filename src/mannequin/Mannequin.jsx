@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../components'
-import { muscles } from './anatomy'
+import { muscles } from '../works'
 import { progressAt, repSeconds } from './poses'
 
 const TURN = Math.PI / 4

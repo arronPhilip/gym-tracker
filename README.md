@@ -1,10 +1,12 @@
-# GymTrack
+# Torsa
+
+Torsa was called GymTrack until December 2026. The repository, the web address and the names used inside the code (cookies, database models, saved drafts and the export format) keep the old name, so nothing already saved is lost.
 
 A Google-authenticated, multi-user workout website built with React + Vite, Express and MongoDB. Every weight is drawn on the equipment it belongs to: barbell lifts show the plates to load on each side, in standard plate colours. Works on phone, tablet and desktop, and follows the device's light or dark setting.
 
 ## Live app
 
-**Open GymTrack:** https://gymtrack-arron.onrender.com/
+**Open Torsa:** https://gymtrack-arron.onrender.com/
 
 The free hosted service may sleep between visits and take a short time to wake up. The landing page and health check are online, but Google sign-in is not yet working on the hosted domain: the configured Google OAuth client must authorize `https://gymtrack-arron.onrender.com` before users can sign in and access their private workouts.
 

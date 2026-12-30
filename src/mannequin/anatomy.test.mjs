@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { AROUND, frames, MUSCLES, muscles, RINGS, shape } from './anatomy.js'
+import { muscles } from '../works.js'
+import { AROUND, frames, MUSCLES, RINGS, shape } from './anatomy.js'
 import { MANNEQUIN_NAMES, solve } from './poses.js'
 
 const known = new Set(MUSCLES.map((muscle) => muscle.muscle))

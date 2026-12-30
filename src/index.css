@@ -113,7 +113,9 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance:
 
 /* Overview */
 /* The body map is a dark room in both themes, so the red muscles are the brightest thing on the page. */
-.main > .body-map { max-width: none; margin: -40px calc(-1 * clamp(24px, 4vw, 64px)) 0; }
+.main > .body-map { max-width: none; margin: 0 calc(-1 * clamp(24px, 4vw, 64px)); }
+/* It starts at the top edge, unless a message such as a lost connection is shown above it. */
+.main > .banners:empty + .body-map { margin-top: -40px; }
 .body-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 0 clamp(16px, 3vw, 48px); padding: 44px clamp(24px, 4vw, 64px) 28px; background: #15191c; color: #eef1f2; --edge: #6c767c; --muted: #b3bcc1; --action: #eef1f2; --on-action: #14171a; --ground: #15191c; --ink: #eef1f2; }
 .body-map-text { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; max-width: 580px; }
 .body-map h1 { font-size: clamp(2rem, 3.5vw, 3.25rem); font-weight: 800; font-stretch: 125%; line-height: 1.02; letter-spacing: -.022em; }
@@ -418,7 +420,8 @@ dialog p { color: var(--muted); overflow-wrap: anywhere; }
   .draft-dot { position: absolute; top: 9px; left: calc(50% + 9px); margin: 0; }
   .phone-bar { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 15; padding: calc(6px + env(safe-area-inset-top)) 10px 6px 20px; background: var(--ground); border-bottom: 1px solid var(--line); }
   .main { margin-left: 0; padding: 24px 20px calc(100px + env(safe-area-inset-bottom)); }
-  .main > .body-map { margin: -24px -20px 0; }
+  .main > .body-map { margin-inline: -20px; }
+  .main > .banners:empty + .body-map { margin-top: -24px; }
   .body-map { grid-template-columns: minmax(0, 1fr); padding: 24px 20px 20px; }
   .body-map-text { max-width: none; }
   .body-map-figure { order: -1; margin-bottom: 20px; }

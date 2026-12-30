@@ -102,3 +102,8 @@
   .day-table table { font-size: .875rem; }
   .day-table th, .day-table td { padding-left: 8px; }
 }
+@media (max-width: 380px) {
+  .routines li { grid-template-columns: 48px minmax(0, 1fr); row-gap: 0; align-content: center; }
+  .routines li .load { grid-row: 1 / 3; }
+  .routines li > span { grid-area: 2 / 2; text-align: left; font-size: .875rem; }
+}

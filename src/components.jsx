@@ -7,6 +7,7 @@ const paths = {
   history: <><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v5l3 2" /></>,
   book: <><path d="M4 4h13a3 3 0 0 1 3 3v14H7a3 3 0 0 1-3-3zm0 14a3 3 0 0 1 3-3h13M8 8h8" /></>,
   weight: <><path d="M4 6h16v15H4zM8 6a4 4 0 0 1 8 0M12 11l2 3" /></>,
+  flame: <path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 1.5-2 .5-6 2-9.5z" />,
   plus: <path d="M12 5v14M5 12h14" />,
   arrow: <path d="M5 12h14m-5-5 5 5-5 5" />,
   check: <path d="m5 12 4 4L19 6" />,

@@ -11,25 +11,33 @@ export const newSet = (source = {}) => ({ id: uid(), reps: source.reps ?? 10, we
 export const newExercise = (name = '', last) => ({ id: uid(), name, sets: last?.length ? last.map(newSet) : [newSet(), newSet(), newSet()] })
 export const newDraft = () => ({ name: 'My workout', date: today(), notes: '', duration: 0, startedAt: Date.now(), exercises: [newExercise()] })
 export const draftStorageKey = user => `gymtrack.draft.v2:${user.id}`
+export const planStorageKey = user => `torsa.calories.v1:${user.id}`
 function decode64(value) { return Uint8Array.from(atob(value.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0)) }
 function encode64(value) { const bytes = new Uint8Array(value); let text = ''; for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(text) }
 async function draftCryptoKey(user) { if (!user?.id || !user?.draftKey) throw new Error('Sign in before accessing a draft.'); return crypto.subtle.importKey('raw', decode64(user.draftKey), 'AES-GCM', false, ['encrypt', 'decrypt']) }
-export async function readDraft(user) {
-  const raw = localStorage.getItem(draftStorageKey(user)); if (!raw) return null
+async function readPrivate(user, storageKey) {
+  const raw = localStorage.getItem(storageKey); if (!raw) return null
   const record = JSON.parse(raw); const key = await draftCryptoKey(user)
   const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: decode64(record.iv), additionalData: new TextEncoder().encode(user.id) }, key, decode64(record.ciphertext))
-  const value = JSON.parse(new TextDecoder().decode(plain))
+  return JSON.parse(new TextDecoder().decode(plain))
+}
+export async function readDraft(user) {
+  const value = await readPrivate(user, draftStorageKey(user))
   if (value && typeof value.name === 'string' && Array.isArray(value.exercises) && value.exercises.length && value.exercises.every(e => typeof e.name === 'string' && Array.isArray(e.sets) && e.sets.length)) return value
   return null
 }
 let draftQueue = Promise.resolve()
-export function writeDraft(user, value) {
+export const writeDraft = (user, value) => writePrivate(user, draftStorageKey(user), value)
+/** What someone entered in the calorie calculator, encrypted like a draft. */
+export const readPlan = (user) => readPrivate(user, planStorageKey(user))
+export const writePlan = (user, value) => writePrivate(user, planStorageKey(user), value)
+function writePrivate(user, storageKey, value) {
   const snapshot = value ? JSON.stringify(value) : null
   const operation = draftQueue.then(async () => {
-    if (!snapshot) { localStorage.removeItem(draftStorageKey(user)); return }
+    if (!snapshot) { localStorage.removeItem(storageKey); return }
     const key = await draftCryptoKey(user); const iv = crypto.getRandomValues(new Uint8Array(12))
     const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(user.id) }, key, new TextEncoder().encode(snapshot))
-    localStorage.setItem(draftStorageKey(user), JSON.stringify({ version: 2, iv: encode64(iv), ciphertext: encode64(encrypted) }))
+    localStorage.setItem(storageKey, JSON.stringify({ version: 2, iv: encode64(iv), ciphertext: encode64(encrypted) }))
   })
   draftQueue = operation.catch(() => {}); return operation
 }

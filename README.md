@@ -50,6 +50,7 @@ Then privately create `server/.env` from the example before starting.
 - Searchable session history, detailed set breakdown, editing, and confirmed deletion.
 - Charts of the heaviest set, estimated one-rep max or volume over 3 months, a year or all time, heaviest-set personal records and approximate Epley one-rep-max estimates.
 - Bodyweight entry, date selection, edit/delete, chart and history.
+- Daily calorie and macro calculator that follows the latest bodyweight and logged training days, with draggable macros. Its details are encrypted in this browser and are not exported.
 - Full JSON export of sessions, routines, bodyweight and original earlier logs; workout CSV export.
 - Clear loading, offline/error and empty states; strict API input validation; text-safe React rendering.
 

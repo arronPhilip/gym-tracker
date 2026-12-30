@@ -171,7 +171,7 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance:
 .weeks i { display: block; border-radius: 4px; background: var(--rubber); box-shadow: inset 0 2px 0 #ffffff38, inset 0 -3px 0 #00000040; }
 .weeks div:last-child i { background: var(--plate-20); }
 .weeks-axis { display: flex; justify-content: space-between; font-size: .875rem; color: var(--muted); padding-top: 8px; }
-.totals { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 24px; margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--line); }
+.totals { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 24px; margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--line); }
 .main > .totals { margin-top: 64px; }
 .totals .link { font-weight: inherit; letter-spacing: inherit; min-height: 44px; margin-block: -5px; }
 .totals dt, .record-numbers dt { font-size: .9375rem; color: var(--muted); }
@@ -415,8 +415,8 @@ dialog p { color: var(--muted); overflow-wrap: anywhere; }
   .rail > .brand, .rail-account { display: none; }
   .rail nav { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin: 0 auto; max-width: 640px; }
   .nav-item { position: relative; flex-direction: column; justify-content: center; gap: 4px; min-height: 62px; padding: 0; font-size: .6875rem; border-radius: 0; }
-  /* Seven tabs don't fit a phone. Routines and bodyweight open from the overview and the account menu. */
-  .nav-routines, .nav-bodyweight { display: none; }
+  /* Eight tabs don't fit a phone. Routines, bodyweight and calories open from the overview and the account menu. */
+  .nav-routines, .nav-bodyweight, .nav-calories { display: none; }
   .nav-item[aria-current] { background: none; color: #fff; box-shadow: inset 0 3px 0 #eef1f2; }
   .draft-dot { position: absolute; top: 9px; left: calc(50% + 9px); margin: 0; }
   .phone-bar { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 15; padding: calc(6px + env(safe-area-inset-top)) 10px 6px 20px; background: var(--ground); border-bottom: 1px solid var(--line); }

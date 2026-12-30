@@ -22,7 +22,7 @@ function mainLifts(sessions, personalRecords) {
   return [...personalRecords].sort((a, b) => (b.weight > 0) - (a.weight > 0) || days.get(key(b.name)) - days.get(key(a.name)) || b.weight - a.weight).slice(0, 5)
 }
 
-export function Overview({ sessions, routines, bodyweights, personalRecords, draft, onStart, onStartRoutine, onResume, onPage, onFindMuscle }) {
+export function Overview({ sessions, routines, bodyweights, personalRecords, calories, draft, onStart, onStartRoutine, onResume, onPage, onFindMuscle }) {
   const [selection, setSelection] = useState('')
   const logged = sessions.filter((s) => !s.legacy)
   const weeks = weeklySessions(logged); const tallest = Math.max(4, ...weeks.map((week) => week.count))
@@ -62,6 +62,7 @@ export function Overview({ sessions, routines, bodyweights, personalRecords, dra
       <div><dt>Total volume</dt><dd>{formatNumber(sessions.reduce((sum, s) => sum + volume(s), 0))} kg</dd></div>
       <div><dt>Exercises tracked</dt><dd>{personalRecords.length}</dd></div>
       <div><dt>Bodyweight</dt><dd><button className="link" onClick={() => onPage('bodyweight')}>{latestWeight ? `${formatNumber(latestWeight.weight)} kg` : <><Icon name="plus" size={18} /> Add</>}</button></dd></div>
+      <div><dt>Daily calories</dt><dd><button className="link" onClick={() => onPage('calories')}>{calories ? `${formatNumber(calories)} kcal` : 'Work it out'}</button></dd></div>
     </dl>
   </>
 }

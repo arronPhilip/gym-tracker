@@ -34,6 +34,6 @@ function api(path,method,body){
  return type==='sessions'?[...list,...legacy].sort((a,b)=>b.date.localeCompare(a.date)):list
 }
 window.fetch=(url,o={})=>String(url).startsWith('/api/')?Promise.resolve(new Response(JSON.stringify(copy(api(String(url).slice(5),o.method||'GET',o.body?JSON.parse(o.body):null))),{headers:{'Content-Type':'application/json'}})):real(url,o)
-}</script><style>:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}</style>  <script type="module" crossorigin src="./assets/index-FsllDv3m.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-yQ4oURz4.css">
+}</script><style>:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}</style>  <script type="module" crossorigin src="./assets/index-Al90-u1P.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index--ERjH1ze.css">
 </head><body><div id="root"></div></body></html>

@@ -29,7 +29,7 @@ export function WorkoutStart({ routines, onStart, onStartRoutine }) {
 
 const parse = (text) => text === '' ? '' : Number(text)
 
-function Field({ label, visible, value, step, big, onChange, ...limits }) {
+export function Field({ label, visible, value, step, big, onChange, ...limits }) {
   const move = (by) => onChange(Math.min(limits.max, Math.max(limits.min, Math.round(((Number(value) || 0) + by) * 100) / 100)))
   return <div className="field">
     {big && <button type="button" className="step" aria-label={`Lower ${label} by ${step}`} disabled={Number(value) <= limits.min} onClick={() => move(-step)}><Icon name="minus" /></button>}

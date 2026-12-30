@@ -292,7 +292,7 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance:
 .only-3d { display: flex; align-items: center; gap: 10px; width: fit-content; min-height: 32px; margin: 0; cursor: pointer; }
 .only-3d input { width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--action); }
 .mannequin { position: relative; border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 50% 38%, #333b41, #15191c 78%); color: #e6eaec; }
-.mannequin canvas { display: block; width: 100%; height: min(54dvh, 480px); cursor: grab; touch-action: pan-y; }
+.mannequin canvas { display: block; width: 100%; height: min(48dvh, 430px); cursor: grab; touch-action: pan-y; }
 .mannequin canvas:active { cursor: grabbing; }
 .mannequin > [role=status] { position: absolute; inset: 0 0 auto; padding-top: min(25dvh, 220px); text-align: center; color: inherit; pointer-events: none; }
 .mannequin-controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 14px 0; }
@@ -301,7 +301,9 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance:
 .mannequin-controls button:focus-visible { outline-color: #fff; outline-offset: -4px; }
 .mannequin-controls [aria-pressed=true]:focus-visible { outline-color: #14171a; }
 .mannequin-note { padding: 12px 14px 14px; color: #c9d0d4; font-size: .9375rem; }
+.mannequin-note span { display: block; }
 .mannequin-note i { display: inline-block; width: 11px; height: 11px; margin-right: 8px; border-radius: 50%; background: #e0524b; }
+.mannequin-note .is-helping { background: #e5a398; }
 .mannequin-failed { padding: 32px 20px; border-radius: 10px; background: var(--floor); }
 .video-facts { margin-top: 14px; }
 .video-facts strong { display: block; color: var(--ink); }

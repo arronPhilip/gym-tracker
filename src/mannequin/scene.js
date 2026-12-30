@@ -1,5 +1,6 @@
-import { AmbientLight, BoxGeometry, CapsuleGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, Group, HemisphereLight, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, PCFShadowMap, Quaternion, Scene, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer } from 'three'
-import { muscles, solve } from './poses.js'
+import { AmbientLight, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, Group, HemisphereLight, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, PCFShadowMap, Quaternion, RepeatWrapping, Scene, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer } from 'three'
+import { AROUND, frames, fullness, MUSCLES, muscles, RINGS, shape } from './anatomy.js'
+import { solve } from './poses.js'
 import { platesPerSide } from '../load.js'
 
 const UP = new Vector3(0, 1, 0); const SIDE = new Vector3(0, 0, 1)
@@ -13,6 +14,13 @@ function turned(profile, length) {
   return new LatheGeometry(curve, 36)
 }
 
+/** Fine streaks that run the length of a muscle. */
+function fibreTexture() {
+  const width = 128; const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = 4; const paint = canvas.getContext('2d'); let seed = 7
+  for (let x = 0; x < width; x++) { seed = (seed * 16807) % 2147483647; const shade = 228 + Math.round(9 * Math.sin(x * Math.PI / 4) + seed % 17); paint.fillStyle = `rgb(${shade},${shade},${shade})`; paint.fillRect(x, 0, 1, 4) }
+  const texture = new CanvasTexture(canvas); texture.wrapS = texture.wrapT = RepeatWrapping; texture.anisotropy = 4; return texture
+}
+
 export function createMannequin(canvas, name) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true }); renderer.outputColorSpace = SRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap
   const scene = new Scene(); const camera = new PerspectiveCamera(30, 1, 0.1, 40); const world = new Group(); scene.add(world)
@@ -21,36 +29,58 @@ export function createMannequin(canvas, name) {
   const rim = new DirectionalLight('#bcd3e6', 1.4); rim.position.set(-3, 2.5, -3); scene.add(rim)
 
   const material = (color, roughness = 0.62, metalness = 0) => new MeshStandardMaterial({ color, roughness, metalness })
-  const skin = material('#d5dadb'), working = material('#d8433d', 0.55), joint = material('#8d979c', 0.5), steel = material('#b9c1c5', 0.32, 0.75), rubber = material('#3b4349', 0.8), pad = material('#596269', 0.75), yellow = material('#f2b600', 0.5)
-  const active = new Set(muscles(name)); const lit = (...parts) => parts.some((part) => active.has(part)) ? working : skin
+  const skin = material('#d5dadb'), under = material('#c9cdcb', 0.6), steel = material('#b9c1c5', 0.32, 0.75), rubber = material('#3b4349', 0.8), pad = material('#596269', 0.75), yellow = material('#f2b600', 0.5)
+  
   const make = (geometry, surface, parent = world) => { const mesh = new Mesh(geometry, surface); mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh); return mesh }
   const floor = make(new CircleGeometry(2.1, 72), material('#343b40', 0.95)); floor.rotation.x = -Math.PI / 2; floor.castShadow = false
 
-  // Body. Torso parts are groups with x to the front, y up the spine and z to the side.
+  // Body: a plain figure underneath, with the muscles laid over it. Torso parts have x to the front, y up the spine and z to the side.
   const ball = (radius, surface) => make(new SphereGeometry(radius, 32, 24), surface)
   const pelvis = new Group(), chest = new Group(); world.add(pelvis, chest)
   const blob = (parent, surface, [x, y, z], [sx, sy, sz]) => { const mesh = make(new SphereGeometry(1, 36, 28), surface, parent); mesh.position.set(x, y, z); mesh.scale.set(sx, sy, sz); return mesh }
-  blob(pelvis, skin, [0, 0.0, 0], [0.105, 0.115, 0.158]); for (const z of [-0.075, 0.075]) blob(pelvis, lit('glutes'), [-0.05, -0.02, z], [0.085, 0.095, 0.083])
-  const belly = blob(pelvis, lit('abs'), [0.012, 0.15, 0], [0.09, 0.125, 0.122])
-  const ribs = make(turned([[0, 0.115], [0.25, 0.135], [0.62, 0.168], [0.85, 0.15], [1, 0.045]], 0.36), skin, chest); ribs.scale.set(0.68, 1, 1.02)
-  for (const z of [-0.075, 0.075]) { blob(chest, lit('chest'), [0.062, 0.215, z * 0.95], [0.05, 0.062, 0.088]); const lat = blob(chest, lit('back'), [-0.055, 0.17, z * 1.08], [0.058, 0.125, 0.085]); lat.rotation.x = z * 2.4 }
-  const traps = blob(chest, lit('traps', 'back'), [-0.022, 0.315, 0], [0.06, 0.05, 0.125]); traps.castShadow = false
-  const neck = make(new CylinderGeometry(0.047, 0.055, 0.13, 28), joint, chest); neck.position.set(0.004, 0.385, 0)
-  const head = new Group(); chest.add(head); head.position.set(0.02, 0.525, 0); blob(head, skin, [0, 0.015, 0], [0.098, 0.12, 0.078]); blob(head, skin, [0.03, -0.055, 0], [0.062, 0.06, 0.054])
+  blob(pelvis, under, [-0.004, 0.02, 0], [0.084, 0.1, 0.138]); blob(pelvis, under, [0, -0.05, 0], [0.066, 0.05, 0.07])
+  const belly = blob(pelvis, under, [0.004, 0.16, 0], [0.086, 0.13, 0.116])
+  const ribs = make(turned([[0, 0.105], [0.25, 0.125], [0.6, 0.138], [0.84, 0.118], [1, 0.045]], 0.37), under, chest); ribs.scale.set(0.72, 1, 1.02)
+  const neck = make(new CylinderGeometry(0.044, 0.052, 0.15, 28), under, chest); neck.position.set(0.002, 0.395, 0)
+  const head = new Group(); chest.add(head); head.position.set(0.02, 0.525, 0)
+  const skull = new SphereGeometry(1, 48, 40); const spots = skull.attributes.position
+  for (let i = 0; i < spots.count; i++) {
+    const x = spots.getX(i), y = spots.getY(i), z = spots.getZ(i); const low = Math.max(0, -y), ahead = Math.max(0, x); const nose = 0.017 * Math.exp(-((z / 0.17) ** 2) - (((y + 0.22) / 0.2) ** 2)) * ahead; const brow = 0.004 * Math.exp(-(((y - 0.06) / 0.09) ** 2)) * ahead; const eyes = 0.007 * Math.exp(-(((Math.abs(z) - 0.38) / 0.16) ** 2) - (((y + 0.1) / 0.1) ** 2)) * ahead; const mouth = 0.003 * Math.exp(-((z / 0.3) ** 2) - (((y + 0.58) / 0.03) ** 2)) * ahead
+    spots.setXYZ(i, x * 0.098 * (1 - 0.3 * low) + low * 0.026 + nose + brow - eyes - mouth, y * 0.124, z * 0.077 * (1 - 0.26 * low * low))
+  }
+  skull.computeVertexNormals(); make(skull, skin, head)
+  for (const z of [-0.073, 0.073]) blob(head, skin, [-0.006, -0.012, z], [0.015, 0.025, 0.008])
 
   const LIMBS = {
-    upperArm: [turned([[0, 0.044], [0.3, 0.056], [0.55, 0.054], [1, 0.036]], 0.29), lit('biceps', 'triceps')],
-    forearm: [turned([[0, 0.036], [0.28, 0.046], [0.7, 0.032], [1, 0.025]], 0.25), skin],
-    thigh: [turned([[0, 0.083], [0.25, 0.09], [0.6, 0.074], [1, 0.05]], 0.43), lit('quads', 'hamstrings')],
-    shin: [turned([[0, 0.05], [0.3, 0.063], [0.65, 0.043], [1, 0.034]], 0.42), lit('calves')],
+    upperArm: turned([[0, 0.034], [0.3, 0.032], [0.7, 0.027], [1, 0.03]], 0.29), forearm: turned([[0, 0.032], [0.3, 0.031], [0.7, 0.023], [1, 0.022]], 0.25),
+    thigh: turned([[0, 0.062], [0.3, 0.062], [0.7, 0.046], [1, 0.043]], 0.43), shin: turned([[0, 0.044], [0.3, 0.036], [0.65, 0.028], [1, 0.028]], 0.42),
   }
   const sides = [1, -1].map(() => {
-    const limb = Object.fromEntries(Object.entries(LIMBS).map(([key, [geometry, surface]]) => [key, make(geometry, surface)]))
-    limb.shoulderBall = ball(0.066, lit('shoulders')); limb.elbowBall = ball(0.041, joint); limb.wristBall = ball(0.029, joint); limb.hipBall = ball(0.082, joint); limb.kneeBall = ball(0.054, joint); limb.ankleBall = ball(0.039, joint)
+    const limb = Object.fromEntries(Object.entries(LIMBS).map(([key, geometry]) => [key, make(geometry, under)]))
+    limb.shoulderBall = ball(0.05, under); limb.elbowBall = ball(0.032, under); limb.wristBall = ball(0.025, under); limb.hipBall = ball(0.07, under); limb.kneeBall = ball(0.046, under); limb.ankleBall = ball(0.034, under)
     limb.hand = new Group(); world.add(limb.hand); const palm = make(new CapsuleGeometry(0.031, 0.05, 6, 18), skin, limb.hand); palm.scale.set(1.15, 1, 0.8)
-    limb.foot = new Group(); world.add(limb.foot); const heel = blob(limb.foot, skin, [-0.02, -0.04, 0], [0.052, 0.04, 0.038]); heel.userData.heel = true; const sole = make(new CapsuleGeometry(0.036, 0.12, 6, 20), skin, limb.foot); sole.rotation.z = Math.PI / 2; sole.scale.set(0.82, 1, 1.12); sole.position.set(0.07, -0.05, 0)
+    limb.foot = new Group(); world.add(limb.foot); blob(limb.foot, skin, [-0.026, -0.036, 0], [0.042, 0.042, 0.034]); const sole = make(new CapsuleGeometry(0.036, 0.12, 6, 20), skin, limb.foot); sole.rotation.z = Math.PI / 2; sole.scale.set(0.82, 1, 1.12); sole.position.set(0.07, -0.05, 0); const instep = blob(limb.foot, skin, [0.03, -0.022, 0], [0.066, 0.028, 0.032]); instep.rotation.z = -0.42
     return limb
   })
+
+  // Muscles share one mesh whose points are worked out again for every pose
+  const row = AROUND + 1, perMuscle = RINGS * row, total = MUSCLES.length * 2 * perMuscle; const flesh = new BufferGeometry(); const points = new Float32Array(total * 3), normals = new Float32Array(total * 3)
+  { const { main, helping } = muscles(name); const colors = new Float32Array(total * 3), uvs = new Float32Array(total * 2), faces = []; const tendon = new Color('#e6e3da'); const tint = new Color()
+    for (let n = 0; n < MUSCLES.length * 2; n++) { const muscle = MUSCLES[n % MUSCLES.length]; const belly = new Color(main.includes(muscle.muscle) ? '#d5332e' : helping.includes(muscle.muscle) ? '#e08d80' : '#b9c0c3')
+      for (let ring = 0; ring < RINGS; ring++) for (let turn = 0; turn < row; turn++) { const at = n * perMuscle + ring * row + turn; const t = ring / (RINGS - 1); const { ends = 0.3 } = muscle
+        tint.copy(tendon).lerp(belly, Math.min(1, Math.max(0, (fullness(muscle, t) - ends * 0.9) / (1 - ends) * 2.6))).toArray(colors, at * 3); uvs.set([turn / AROUND * (muscle.path ? 1 : 3), t], at * 2)
+        if (ring < RINGS - 1 && turn < AROUND) faces.push(at, at + 1, at + row, at + 1, at + row + 1, at + row) } }
+    flesh.setIndex(faces); flesh.setAttribute('position', new BufferAttribute(points, 3)); flesh.setAttribute('normal', new BufferAttribute(normals, 3)); flesh.setAttribute('color', new BufferAttribute(colors, 3)); flesh.setAttribute('uv', new BufferAttribute(uvs, 2)) }
+  const fibres = fibreTexture(); const body = make(flesh, new MeshStandardMaterial({ vertexColors: true, roughness: 0.5, map: fibres, bumpMap: fibres, bumpScale: 1.2 })); body.frustumCulled = false
+  function flex(now) {
+    now.sides.forEach((limb, index) => { const parts = frames(now, limb); MUSCLES.forEach((_, n) => shape(n, parts, points, (index * MUSCLES.length + n) * perMuscle * 3)) })
+    for (let start = 0; start < total; start += perMuscle) for (let ring = 0; ring < RINGS; ring++) for (let turn = 0; turn < row; turn++) {
+      const at = start + ring * row; const a = (at + (turn + 1) % AROUND) * 3, b = (at + (turn - 1 + AROUND) % AROUND) * 3, c = (start + Math.min(RINGS - 1, ring + 1) * row + turn) * 3, d = (start + Math.max(0, ring - 1) * row + turn) * 3
+      const x1 = points[a] - points[b], y1 = points[a + 1] - points[b + 1], z1 = points[a + 2] - points[b + 2], x2 = points[c] - points[d], y2 = points[c + 1] - points[d + 1], z2 = points[c + 2] - points[d + 2]
+      const x = y1 * z2 - z1 * y2, y = z1 * x2 - x1 * z2, z = x1 * y2 - y1 * x2, long = Math.hypot(x, y, z) || 1; const to = (at + turn) * 3; normals[to] = x / long; normals[to + 1] = y / long; normals[to + 2] = z / long
+    }
+    flesh.attributes.position.needsUpdate = flesh.attributes.normal.needsUpdate = true
+  }
 
   // Equipment that moves with the hands
   const rod = (radius, length, surface, parent) => { const mesh = make(new CylinderGeometry(radius, radius, length, 28), surface, parent); mesh.rotation.x = Math.PI / 2; return mesh }
@@ -104,15 +134,15 @@ export function createMannequin(canvas, name) {
     if (now.bar || now.handle) held.position.set(...(now.bar || now.handle).slice(0, 2), 0)
     if (now.single || now.kettlebell) { held.position.set(now.hands[0], now.hands[1], 0); if (now.single) { held.rotation.x = Math.PI / 2; held.position.y -= 0.02 } else { const { elbow, hand } = now.sides[0]; held.rotation.z = Math.atan2(hand[0] - elbow[0], -(hand[1] - elbow[1])) } }
     cables.forEach((cable, index) => { const from = now.rope ? v(now.sides[index].hand) : new Vector3(held.position.x, held.position.y, 0); const to = v(now.cable); cable.scale.y = from.distanceTo(to); line.subVectors(to, from); cable.position.copy(from).addScaledVector(line, 0.5); cable.quaternion.setFromUnitVectors(UP, line.normalize()) })
-    followers.forEach((follow) => follow(now))
+    followers.forEach((follow) => follow(now)); flex(now)
     return now
   }
 
-  // Frame the whole movement once, so the camera never has to move
+  // Frame the whole movement once, so the camera never has to move. Start behind the body when the main muscles are there.
   const low = new Vector3(Infinity, 0, 0), high = new Vector3(-Infinity, 0.6, 0)
   for (let i = 0; i <= 8; i++) { const now = solve(name, i / 8); const points = [now.shoulder.map((value, index) => value + now.up[index] * 0.36), ...now.sides.flatMap((side) => [side.hand, side.knee, side.ankle, side.hip]), ...(now.cable ? [now.cable] : []), ...(first.props?.[0]?.type === 'sled' ? [[0.8, 1.3], [-0.95, 0]] : [])]; for (const [x, y] of points) { low.x = Math.min(low.x, x - 0.12); high.x = Math.max(high.x, x + 0.12); high.y = Math.max(high.y, y + 0.08) } }
   const target = new Vector3((low.x + high.x) / 2, high.y / 2, 0); floor.position.x = target.x
-  const spread = Math.max(high.x - low.x, first.bar ? 1.5 : 1.0); let yaw = name === 'Hip thrust' ? 1.05 : 0.62; let pitch = 0.2; let aspect = 1.6
+  const spread = Math.max(high.x - low.x, first.bar ? 1.5 : 1.0); const behind = ['lats', 'mid back', 'rear shoulders', 'upper traps', 'hamstrings', 'glutes', 'calves'].includes(muscles(name).main[0]) && !/row|leg curl|thrust|bridge/i.test(name); let yaw = name === 'Hip thrust' ? 1.05 : behind || name === 'Barbell row' || name === 'Seated cable row' ? -0.8 : 0.62; let pitch = 0.2; let aspect = 1.6
   function draw() {
     const half = Math.tan(15 * Math.PI / 180); const distance = Math.max((high.y / 2 + 0.1) / half, (spread / 2 + 0.12) / (half * aspect)) + 0.55
     camera.position.set(target.x + Math.sin(yaw) * Math.cos(pitch) * distance, target.y + Math.sin(pitch) * distance, Math.cos(yaw) * Math.cos(pitch) * distance); camera.lookAt(target); renderer.render(scene, camera)
@@ -122,6 +152,6 @@ export function createMannequin(canvas, name) {
     resize(width, height) { aspect = width / height; camera.aspect = aspect; camera.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(width, height, false) },
     rotate(dx, dy) { yaw -= dx * 0.009; pitch = Math.min(1.1, Math.max(0.02, pitch + dy * 0.006)) },
     background(color) { scene.background = new Color(color) },
-    dispose() { scene.traverse((item) => { item.geometry?.dispose(); item.material?.dispose() }); renderer.dispose() },
+    dispose() { scene.traverse((item) => { item.geometry?.dispose(); item.material?.dispose() }); fibres.dispose(); renderer.dispose() },
   }
 }

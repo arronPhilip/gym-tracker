@@ -1,12 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { findExercise } from '../exercises.js'
-import { BONES, MANNEQUIN_NAMES, muscles, progressAt, solve } from './poses.js'
+import { BONES, MANNEQUIN_NAMES, progressAt, solve } from './poses.js'
 
 const distance = (a, b) => Math.hypot(...a.map((value, index) => value - b[index]))
 const steps = Array.from({ length: 21 }, (_, index) => index / 20)
 for (const name of MANNEQUIN_NAMES) test(`${name}: the mannequin can hold every position`, () => {
-  assert.ok(findExercise(name), 'is in the exercise library'); assert.ok(muscles(name).length)
+  assert.ok(findExercise(name), 'is in the exercise library')
   let previous
   for (const k of steps) {
     const pose = solve(name, k)

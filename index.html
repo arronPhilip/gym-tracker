@@ -14,7 +14,7 @@ function seed(now=new Date()){
   if(i===0) bodyweights.push({_id:id(),date:iso(d),weight:+(78.4+w*.18+[.2,-.3,.1,0][w%4]).toFixed(1),createdAt:d.toISOString()}) })
  const routines=plans.map(([name,ex])=>({_id:id(),name,notes:'',exercises:ex(11).map(([name,x,r])=>({id:id(),name,sets:S(x,r,3,false)}))}))
  const l=new Date(mon); l.setDate(l.getDate()-9)
- return {sessions:sessions.reverse().filter(s=>!/away/.test(location.search)||s.date<=iso(new Date(Date.now()-8*864e5))),routines,bodyweights:bodyweights.reverse(),legacy:[{_id:id(),exercise:'Deadlift',sets:3,reps:5,weight:100,date:l.toISOString()}]}
+ return {sessions:sessions.reverse(),routines,bodyweights:bodyweights.reverse(),legacy:[{_id:id(),exercise:'Deadlift',sets:3,reps:5,weight:100,date:l.toISOString()}]}
 }
 
 const db=seed(new Date()), legacy=db.legacy.map(w=>({_id:'legacy:'+w._id,legacy:true,name:w.exercise,date:w.date.slice(0,10),notes:'Earlier exercise log. Preserved unchanged; read-only.',duration:0,exercises:[{id:'l',name:w.exercise,sets:[0,1,2].map(i=>({id:String(i),reps:w.reps,weight:w.weight,completed:true}))}]}))
@@ -34,6 +34,6 @@ function api(path,method,body){
  return type==='sessions'?[...list,...legacy].sort((a,b)=>b.date.localeCompare(a.date)):list
 }
 window.fetch=(url,o={})=>String(url).startsWith('/api/')?Promise.resolve(new Response(JSON.stringify(copy(api(String(url).slice(5),o.method||'GET',o.body?JSON.parse(o.body):null))),{headers:{'Content-Type':'application/json'}})):real(url,o)
-}</script><style>:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}</style>  <script type="module" crossorigin src="./assets/index-C1aSHmbY.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BSADdi6T.css">
+}</script><style>:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}</style>  <script type="module" crossorigin src="./assets/index-CM4nwFvI.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-hAHjNWKK.css">
 </head><body><div id="root"></div></body></html>

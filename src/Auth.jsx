@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Brand, Icon } from './components'
-import { Load } from './Load'
-import { BAR_KG, describePlates, PLATES } from './load'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Brand } from './components'
 import { request, setCsrfToken, setAccountId } from './lib'
+
+// Signed-in people never download the welcome page. If it can't be downloaded, signing in still works.
+const Welcome = lazy(() => import('./Welcome').catch(() => ({ default: PlainWelcome })))
+function PlainWelcome({ signIn }) { return <main className="splash"><Brand /><h1>Log the set. See the muscles.</h1><div>{signIn}</div><a href="/privacy">Privacy information</a></main> }
+/** This browser has signed in or out before, so its owner is probably signed in now. */
+function signedInBefore() { try { return localStorage.getItem('gymtrack.auth.change') !== null } catch { return false } }
 
 function GoogleButton({ clientId, onCredential, onError }) {
   const element = useRef(null)
@@ -13,7 +17,7 @@ function GoogleButton({ clientId, onCredential, onError }) {
     function render() {
       if (!active || !element.current || !window.google?.accounts?.id) return
       window.google.accounts.id.initialize({ client_id: clientId, callback: response => handler.current(response.credential), auto_select: false })
-      window.google.accounts.id.renderButton(element.current, { theme: window.matchMedia('(prefers-color-scheme: dark)').matches ? 'filled_blue' : 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(280, Math.max(200, Math.floor(element.current.clientWidth))) })
+      window.google.accounts.id.renderButton(element.current, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(320, Math.max(200, Math.floor(element.current.clientWidth))) })
     }
     let script = document.querySelector('script[data-gymtrack-google]')
     if (!script) { script = document.createElement('script'); script.src = 'https://accounts.google.com/gsi/client'; script.async = true; script.defer = true; script.dataset.gymtrackGoogle = 'true'; document.head.appendChild(script) }
@@ -32,6 +36,7 @@ export function AuthBoundary({ children }) {
   const [auth, setAuth] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [returning] = useState(signedInBefore)
   const load = useCallback(async () => {
     try { const value = await request('auth/session'); setCsrfToken(value.csrfToken); setAccountId(value.user?.id); setAuth(value); setError('') }
     catch (err) { setCsrfToken(''); setAccountId(''); setError(err.message); setAuth({ user: null, ready: false }) }
@@ -41,30 +46,12 @@ export function AuthBoundary({ children }) {
   async function logout() { await request('auth/logout', { method: 'POST', body: '{}' }); setCsrfToken(''); setAccountId(''); setAuth(previous => ({ ...previous, user: null })); try { localStorage.setItem('gymtrack.auth.change', crypto.randomUUID()) } catch { /* Optional cross-tab broadcast. */ } await load() }
   if (window.location.pathname === '/privacy') return <PrivacyPage />
   if (auth?.user) return children(auth.user, logout)
-  return <main className="welcome">
-    <header><Brand /><a href="/privacy">Privacy information</a></header>
-    <section className="welcome-copy">
-      <h1>Keep a record of every set you lift.</h1>
-      <div>
-        <p>Log workouts, reuse routines and see how each lift changes. Your training is private to your account.</p>
-        {error && <div className="banner error" role="alert">{error}</div>}
-        {!auth ? <p role="status">Connecting…</p> : auth.ready ? <><GoogleButton clientId={auth.clientId} onCredential={login} onError={setError} />{busy && <p role="status">Verifying your sign-in…</p>}</> : <div className="banner">Google sign-in is not set up yet. Workout data stays locked until it is.</div>}
-        {(error || (auth && !auth.ready)) && <button className="button quiet small" disabled={busy} onClick={load}>Retry connection</button>}
-      </div>
-    </section>
-    <PlateDemo />
-  </main>
-}
-const MAX_PLATES = 7
-function PlateDemo() {
-  const [plates, setPlates] = useState([25, 15, 5])
-  const total = BAR_KG + 2 * plates.reduce((sum, plate) => sum + plate, 0)
-  return <section className="plate-demo" aria-label="Load a bar">
-    <div className="platform"><Load plates={plates} labels /></div>
-    <div className="plate-controls">
-      <p aria-live="polite"><strong>{total} kg</strong><span>{plates.length ? `${describePlates(plates)} per side on a ${BAR_KG} kg bar` : `Empty ${BAR_KG} kg bar`}</span></p>
-      <div className="plate-buttons">{PLATES.map((plate) => <button key={plate} style={{ '--plate': `var(--plate-${String(plate).replace('.', '-')})` }} className={plate === 15 || plate === 5 || plate === 1.25 ? 'on-light' : ''} disabled={plates.length >= MAX_PLATES} aria-label={`Add a ${plate} kg plate to each side`} onClick={() => setPlates([...plates, plate].sort((a, b) => b - a))}>{plate}</button>)}</div>
-      <button className="button quiet" disabled={!plates.length} onClick={() => setPlates([])}><Icon name="close" size={16} /> Clear the bar</button>
-    </div>
-  </section>
+  const waiting = <main className="splash"><Brand /><p role="status">Connecting…</p></main>
+  if (!auth && returning) return waiting
+  const signIn = <>
+    {error && <div className="banner error" role="alert">{error}</div>}
+    {!auth ? <p role="status">Connecting…</p> : auth.ready ? <><GoogleButton clientId={auth.clientId} onCredential={login} onError={setError} />{busy && <p role="status">Verifying your sign-in…</p>}</> : <div className="banner">Google sign-in is not set up yet. Workout data stays locked until it is.</div>}
+    {(error || (auth && !auth.ready)) && <button className="button quiet small" disabled={busy} onClick={load}>Retry connection</button>}
+  </>
+  return <Suspense fallback={waiting}><Welcome signIn={signIn} /></Suspense>
 }

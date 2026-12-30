@@ -22,8 +22,8 @@ function fibreTexture() {
   const texture = new CanvasTexture(canvas); texture.wrapS = texture.wrapT = RepeatWrapping; texture.anisotropy = 4; return texture
 }
 
-/** Draws one exercise, or with `body` the figure standing on its own, seen from the front and the back and coloured by `paint`. */
-export function createMannequin(canvas, name = '', { body: alone = false } = {}) {
+/** Draws one exercise, or with `body` the figure standing on its own, seen from the front and the back and coloured by `paint`. `floor` is the radius of the platform. */
+export function createMannequin(canvas, name = '', { body: alone = false, floor: platform = alone ? 0.5 : 2.1 } = {}) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true }); renderer.outputColorSpace = SRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap
   const scene = new Scene(); const camera = new PerspectiveCamera(30, 1, 0.1, 40); const world = new Group(); scene.add(world)
   scene.add(new HemisphereLight('#f4f8fa', '#3a4146', 1.5), new AmbientLight('#ffffff', 0.25))
@@ -34,7 +34,7 @@ export function createMannequin(canvas, name = '', { body: alone = false } = {})
   const skin = material('#d5dadb'), under = material('#c9cdcb', 0.6), steel = material('#b9c1c5', 0.32, 0.75), rubber = material('#3b4349', 0.8), pad = material('#596269', 0.75), yellow = material('#f2b600', 0.5)
   
   const make = (geometry, surface, parent = world) => { const mesh = new Mesh(geometry, surface); mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh); return mesh }
-  const floor = make(new CircleGeometry(alone ? 0.5 : 2.1, 72), material('#343b40', 0.95)); floor.rotation.x = -Math.PI / 2; floor.castShadow = false
+  const floor = make(new CircleGeometry(platform, 72), material('#343b40', 0.95)); floor.rotation.x = -Math.PI / 2; floor.castShadow = false
 
   // Body: a plain figure underneath, with the muscles laid over it. Torso parts have x to the front, y up the spine and z to the side.
   const ball = (radius, surface) => make(new SphereGeometry(radius, 32, 24), surface)

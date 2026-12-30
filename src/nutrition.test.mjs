@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cleanPlan, daily, fastest, filled, LIMITS, missing, moveEdge, NEW_PLAN, perMeal, SHARE, SPLITS, toFeet, trainingDays } from './nutrition.js'
+import { cleanPlan, daily, fastest, filled, LIMITS, missing, NEW_PLAN, perMeal, SHARE, SPLITS, toFeet, trade, trainingDays } from './nutrition.js'
 const PERSON = { ...NEW_PLAN, sex: 'male', age: 30, height: 180, weight: 80, training: 3 }
 test('resting and daily calories follow the published formula', () => {
   const man = daily(PERSON); assert.equal(man.resting, 1780); assert.equal(man.maintenance, Math.round(1780 * 1.49 / 10) * 10); assert.equal(man.calories, man.maintenance)
@@ -25,10 +25,15 @@ test('macros always add up to the calories, for every kind of person', () => {
     assert.ok(Math.abs(sum - calories) <= 2, `${sum} is not ${calories}`); for (const macro of Object.values(macros)) assert.ok(macro.grams >= 0); assert.ok(Math.abs(share.protein + share.carbs + share.fat - 1) < 1e-9)
   }
 })
-test('dragging a plate edge keeps the third macro and stays within limits', () => {
+test('trading calories between two macros keeps the third and stays within limits', () => {
   const share = { protein: 0.3, carbs: 0.4, fat: 0.3 }
-  assert.deepEqual(moveEdge(share, 'protein', 0.45), { protein: 0.45, fat: 0.3 }); assert.deepEqual(moveEdge(share, 'fat', 0.75), { protein: 0.3, fat: 0.25 })
-  for (const edge of ['protein', 'fat']) for (const at of [-1, 0, 0.5, 1, 2]) { const moved = moveEdge(share, edge, at); const carbs = 1 - moved.protein - moved.fat; assert.ok(carbs >= SHARE.carbs[0] - 1e-9 && carbs <= SHARE.carbs[1] + 1e-9); assert.ok(moved.protein >= SHARE.protein[0] && moved.fat >= SHARE.fat[0]) }
+  assert.deepEqual(trade(share, 'protein', 'carbs', 0.15), { protein: 0.45, fat: 0.3 }); assert.deepEqual(trade(share, 'carbs', 'fat', 0.05), { protein: 0.3, fat: 0.25 }); assert.deepEqual(trade(share, 'fat', 'protein', -0.1), { protein: 0.4, fat: 0.2 })
+  const names = Object.keys(share)
+  for (const start of [share, { protein: 0.1, carbs: 0.75, fat: 0.15 }, { protein: 0.35, carbs: 0.05, fat: 0.6 }]) for (const grow of names) for (const shrink of names) if (grow !== shrink) for (const amount of [-2, -0.013, 0, 0.21, 2]) {
+    const moved = trade(start, grow, shrink, amount); const next = { ...moved, carbs: 1 - moved.protein - moved.fat }; const third = names.find((name) => name !== grow && name !== shrink); assert.ok(Math.abs(next[third] - start[third]) < 1e-9)
+    for (const name of names) assert.ok(next[name] >= SHARE[name][0] - 1e-9 && next[name] <= SHARE[name][1] + 1e-9, `${name} ${next[name]}`)
+    assert.deepEqual(cleanPlan({ split: moved }).split, moved)
+  }
 })
 test('meals add up to the day', () => { assert.deepEqual(perMeal(10, 4), [3, 3, 2, 2]); assert.equal(perMeal(157, 6).reduce((a, b) => a + b), 157) })
 test('training days come from the last four weeks of the log', () => {

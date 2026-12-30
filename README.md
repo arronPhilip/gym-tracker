@@ -41,7 +41,7 @@ Then privately create `server/.env` from the example before starting.
 - Exercise suggestions and custom exercise names; add/remove sets and exercises.
 - Reusable routines with target sets, reps and weights; create/edit/delete/start a routine.
 - Exercise library with 91 exercises by muscle group, each with a short demonstration video from PureGym or Renaissance Periodization, played by YouTube's embedded player. The list is in `src/exercises.js`; a video its owner removes stops playing, and its YouTube link can be replaced there.
-- Overview opens with a 3D body, front and back, coloured by the completed sets each muscle got in the last 7 or 30 days. A main muscle counts a whole set and a helping one half; ten sets a week is full red. Only library exercises count. What each exercise works is listed in `src/works.js`.
+- Overview opens with a 3D body, front and back, coloured by the completed sets each muscle got in the last 7 or 30 days. A main muscle counts a whole set and a helping one half; ten sets a week is full red. Only library exercises count. What each exercise works is listed in `src/works.js`. On the overview only, the body wears a drawn face: a blank one after 7 days without a workout, and a serious one otherwise (`src/mannequin/face.js`).
 - Animated 3D mannequin for every one of those exercises, with pause, slow motion, turning and its muscles modelled one by one. The main muscles of each exercise are red and the helping ones a lighter shade. The movements are calculated in `src/mannequin/poses.js`, the muscles in `src/mannequin/anatomy.js`, and both are drawn with three.js, which is downloaded only when a mannequin is opened. The library's pictures in `public/exercises` are stills of the same scene. They were written for this project, simplified from real anatomy, and have not been checked by a trainer.
 - Plate breakdown for barbell exercises, assuming a 20 kg bar and plates from 25 kg down to 1.25 kg. Dumbbell, machine and unrecognised exercises get a simple drawing with no plate advice.
 - While logging: last time's sets for each exercise, a rest timer that can start by itself after each set (60, 90 or 120 seconds), a notice when a set beats your best, reordering, and a summary of the muscles worked after saving.
@@ -50,7 +50,7 @@ Then privately create `server/.env` from the example before starting.
 - Searchable session history, detailed set breakdown, editing, and confirmed deletion.
 - Charts of the heaviest set, estimated one-rep max or volume over 3 months, a year or all time, heaviest-set personal records and approximate Epley one-rep-max estimates.
 - Bodyweight entry, date selection, edit/delete, chart and history.
-- Daily calorie and macro calculator that follows the latest bodyweight and logged training days, with draggable macros. Its details are encrypted in this browser and are not exported.
+- Daily calorie and macro calculator that follows the latest bodyweight and logged training days, with macros that are dragged as portions on a dinner plate. Its details are encrypted in this browser and are not exported.
 - Full JSON export of sessions, routines, bodyweight and original earlier logs; workout CSV export.
 - Clear loading, offline/error and empty states; strict API input validation; text-safe React rendering.
 

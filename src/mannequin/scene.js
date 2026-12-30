@@ -22,8 +22,8 @@ function fibreTexture() {
   const texture = new CanvasTexture(canvas); texture.wrapS = texture.wrapT = RepeatWrapping; texture.anisotropy = 4; return texture
 }
 
-/** Draws one exercise, or with `body` the figure standing on its own, seen from the front and the back and coloured by `paint`. `floor` is the radius of the platform. */
-export function createMannequin(canvas, name = '', { body: alone = false, floor: platform = alone ? 0.5 : 2.1 } = {}) {
+/** Draws one exercise, or with `body` the figure standing on its own, seen from the front and the back and coloured by `paint`. `floor` is the radius of the platform. `face` is another head to wear, from face.js. */
+export function createMannequin(canvas, name = '', { body: alone = false, floor: platform = alone ? 0.5 : 2.1, face: drawn } = {}) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true }); renderer.outputColorSpace = SRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap
   const scene = new Scene(); const camera = new PerspectiveCamera(30, 1, 0.1, 40); const world = new Group(); scene.add(world)
   scene.add(new HemisphereLight('#f4f8fa', '#3a4146', 1.5), new AmbientLight('#ffffff', 0.25))
@@ -45,13 +45,16 @@ export function createMannequin(canvas, name = '', { body: alone = false, floor:
   const ribs = make(turned([[0, 0.105], [0.25, 0.125], [0.6, 0.138], [0.84, 0.118], [1, 0.045]], 0.37), under, chest); ribs.scale.set(0.72, 1, 1.02)
   const neck = make(new CylinderGeometry(0.044, 0.052, 0.15, 28), under, chest); neck.position.set(0.002, 0.395, 0)
   const head = new Group(); chest.add(head); head.position.set(0.02, 0.525, 0)
-  const skull = new SphereGeometry(1, 48, 40); const spots = skull.attributes.position
-  for (let i = 0; i < spots.count; i++) {
-    const x = spots.getX(i), y = spots.getY(i), z = spots.getZ(i); const low = Math.max(0, -y), ahead = Math.max(0, x); const nose = 0.017 * Math.exp(-((z / 0.17) ** 2) - (((y + 0.22) / 0.2) ** 2)) * ahead; const brow = 0.004 * Math.exp(-(((y - 0.06) / 0.09) ** 2)) * ahead; const eyes = 0.007 * Math.exp(-(((Math.abs(z) - 0.38) / 0.16) ** 2) - (((y + 0.1) / 0.1) ** 2)) * ahead; const mouth = 0.003 * Math.exp(-((z / 0.3) ** 2) - (((y + 0.58) / 0.03) ** 2)) * ahead
-    spots.setXYZ(i, x * 0.098 * (1 - 0.3 * low) + low * 0.026 + nose + brow - eyes - mouth, y * 0.124, z * 0.077 * (1 - 0.26 * low * low))
+  if (drawn) head.add(drawn); else plainHead()
+  function plainHead() {
+    const skull = new SphereGeometry(1, 48, 40); const spots = skull.attributes.position
+    for (let i = 0; i < spots.count; i++) {
+      const x = spots.getX(i), y = spots.getY(i), z = spots.getZ(i); const low = Math.max(0, -y), ahead = Math.max(0, x); const nose = 0.017 * Math.exp(-((z / 0.17) ** 2) - (((y + 0.22) / 0.2) ** 2)) * ahead; const brow = 0.004 * Math.exp(-(((y - 0.06) / 0.09) ** 2)) * ahead; const eyes = 0.007 * Math.exp(-(((Math.abs(z) - 0.38) / 0.16) ** 2) - (((y + 0.1) / 0.1) ** 2)) * ahead; const mouth = 0.003 * Math.exp(-((z / 0.3) ** 2) - (((y + 0.58) / 0.03) ** 2)) * ahead
+      spots.setXYZ(i, x * 0.098 * (1 - 0.3 * low) + low * 0.026 + nose + brow - eyes - mouth, y * 0.124, z * 0.077 * (1 - 0.26 * low * low))
+    }
+    skull.computeVertexNormals(); make(skull, skin, head)
+    for (const z of [-0.073, 0.073]) blob(head, skin, [-0.006, -0.012, z], [0.015, 0.025, 0.008])
   }
-  skull.computeVertexNormals(); make(skull, skin, head)
-  for (const z of [-0.073, 0.073]) blob(head, skin, [-0.006, -0.012, z], [0.015, 0.025, 0.008])
 
   const LIMBS = {
     upperArm: turned([[0, 0.034], [0.3, 0.032], [0.7, 0.027], [1, 0.03]], 0.29), forearm: turned([[0, 0.032], [0.3, 0.031], [0.7, 0.023], [1, 0.022]], 0.25),

@@ -1,27 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { listWords, localDate, sentence, setCount, today } from './lib'
+import { listWords, localDate, sentence, setCount, slacking, today } from './lib'
 import { BODY, FULL_WEEK, levelsFor, muscles, muscleSets } from './works'
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const SELECTED = '#3f7ff0'
+const BOLD = 1.8 // the head is small here, so its ink lines are drawn thicker
 
 /**
  * The 3D figure standing still, from the front and the back.
- * `levels` maps a muscle to how red it is, from 0 to 1. The 3D code is only downloaded when this is shown.
+ * `levels` maps a muscle to how red it is, from 0 to 1. `face` is `funny` or `serious`; without it the figure keeps its plain head. The 3D code is only downloaded when this is shown.
  */
-export function Body({ levels, selected, onPick, label }) {
+export function Body({ levels, selected, onPick, label, face }) {
   const canvas = useRef(null); const figure = useRef(null); const grab = useRef(null); const wanted = useRef({ levels, selected }); const shown = useRef({})
   const [state, setState] = useState('loading')
   useEffect(() => {
     let stopped = false; let observer; const element = canvas.current
-    import('./mannequin/scene.js').then(({ createMannequin }) => {
+    Promise.all([import('./mannequin/scene.js'), face && import('./mannequin/face.js')]).then(([{ createMannequin }, faces]) => {
       if (stopped) return
-      const made = createMannequin(element, '', { body: true }); figure.current = made
+      const made = createMannequin(element, '', { body: true, face: faces?.buildFace(face, BOLD) }); figure.current = made
       const fit = () => { if (!element.clientWidth) return; made.resize(element.clientWidth, element.clientHeight); made.show() }
       made.paint(() => 0); observer = new ResizeObserver(fit); observer.observe(element); fit(); setState('ready')
     }).catch(() => { if (!stopped) setState('failed') })
     return () => { stopped = true; observer?.disconnect(); figure.current?.dispose(); figure.current = null }
-  }, [])
+  }, [face])
   // Move from the colours on screen to the wanted ones, so a change of period reads as one body changing.
   useEffect(() => {
     wanted.current = { levels, selected }
@@ -69,7 +70,7 @@ export function BodyMap({ sessions, action, onFind }) {
   const { unknown, totals, ranked, resting, levels } = view
   const top = ranked.slice(0, 3); const most = totals[ranked[0]] || 1
   const title = ranked.length ? `${sentence(listWords(top))} did the most work` : sessions.length ? unknown ? 'Your recent sets are not on the body' : `No muscles trained in the last ${days} days` : 'Your body map is blank'
-  const from = selected ? view.sources(selected) : []
+  const from = selected ? view.sources(selected) : []; const idle = slacking(sessions)
   return <section className="body-map" aria-label="Muscles trained">
     <div className="body-map-text">
       <h1>{title}</h1>
@@ -83,7 +84,8 @@ export function BodyMap({ sessions, action, onFind }) {
       </div>
     </div>
     <div className="body-map-figure">
-      <Body levels={levels} selected={selected} onPick={setSelected} label={ranked.length ? `Front and back of the body. Most worked in the last ${days} days: ${ranked.slice(0, 6).map((muscle) => `${muscle}, ${setCount(totals[muscle])}`).join('; ')}` : 'Front and back of the body with no muscles coloured'} />
+      <Body key={idle ? 'funny' : 'serious'} face={idle ? 'funny' : 'serious'} levels={levels} selected={selected} onPick={setSelected} label={ranked.length ? `Front and back of the body. Most worked in the last ${days} days: ${ranked.slice(0, 6).map((muscle) => `${muscle}, ${setCount(totals[muscle])}`).join('; ')}` : 'Front and back of the body with no muscles coloured'} />
+      {idle && <p className="body-map-idle">That is your face after 7 days without a workout. Log one and it gets serious again.</p>}
       <p>{sessions.length > 0 ? `Full red is ${Math.round(FULL_WEEK * days / 7)} sets or more in ${days} days. A helping muscle counts half a set. Tap a muscle, or drag to turn the body.` : 'Drag to turn the body.'}</p>
     </div>
   </section>

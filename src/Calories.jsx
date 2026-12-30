@@ -1,11 +1,14 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Choice } from './components'
 import { formatDate, formatNumber } from './lib'
-import { daily, DAYS, fastest, filled, LIMITS, missing, moveEdge, NEW_PLAN, perMeal, POUND, SPLITS, toFeet } from './nutrition'
+import { daily, DAYS, fastest, filled, LIMITS, missing, NEW_PLAN, perMeal, POUND, SPLITS, toFeet, trade } from './nutrition'
+import { createPlate, RADIUS } from './plate'
 import './calories.css'
 
 const MACROS = [['protein', 'Protein'], ['carbs', 'Carbs'], ['fat', 'Fat']]
 const NEEDS = { sex: 'Choose male or female', age: 'Enter your age', height: 'Enter your height', weight: 'Enter your weight' }
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const START = -2.75 // where the protein portion begins, near the left
 const round = (value, step) => Math.round(value / step) * step
 
 /** A number field that keeps what is typed and hands on a number, or null while it can't be used. */
@@ -22,18 +25,54 @@ function Feet({ value, onChange }) {
   return <div className={`measure ${wrong ? 'is-wrong' : ''}`} role="group" aria-label="Height"><span>Height</span><div className="measure-pair">{field(0, 'ft', 'feet')}{field(1, 'in', 'inches')}</div>{wrong && <small className="error-text" role="alert">Use a height from 4 ft to 7 ft 6 in.</small>}</div>
 }
 
-/** The day's calories as three plates on a bar. Their widths are their share, and the two edges between them can be dragged. */
-function MacroBar({ result, onSplit }) {
-  const bar = useRef(null); const [dragging, setDragging] = useState(null); const { share, macros } = result
-  const words = MACROS.map(([id, name]) => `${name} ${macros[id].grams} g, ${macros[id].percent}%`).join('; ')
-  function drag(event, edge) { const box = bar.current.getBoundingClientRect(); onSplit(moveEdge(share, edge, round((event.clientX - box.left) / box.width, 0.01))) }
-  const at = { protein: share.protein, fat: 1 - share.fat }
-  return <div className={`macro-bar ${dragging ? 'is-dragging' : ''}`}><div className="macro-plates" ref={bar}>
-    {MACROS.map(([id, name]) => <div key={id} className={`macro-plate is-${id}`} style={{ width: `${share[id] * 100}%` }} aria-hidden="true">{share[id] >= 0.13 && <><b>{macros[id].grams} g</b><span>{name}</span></>}</div>)}
-    {[['protein', 'Edge between protein and carbs'], ['fat', 'Edge between carbs and fat']].map(([edge, label]) => <button type="button" key={edge} role="slider" className="macro-edge" style={{ left: `${at[edge] * 100}%` }} aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(at[edge] * 100)} aria-valuetext={words}
-      onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); setDragging(edge) }} onPointerMove={(event) => { if (dragging === edge) drag(event, edge) }} onPointerUp={() => setDragging(null)} onPointerCancel={() => setDragging(null)}
-      onKeyDown={(event) => { const by = { ArrowLeft: -0.01, ArrowDown: -0.01, ArrowRight: 0.01, ArrowUp: 0.01, PageDown: -0.05, PageUp: 0.05, Home: -1, End: 1 }[event.key]; if (by) { event.preventDefault(); onSplit(moveEdge(share, edge, round(at[edge], 0.01) + by)) } }}><i /></button>)}
-  </div></div>
+/** The shown split glides to a new one, unless it is being dragged or motion is turned down. */
+function useGlide(share, still) {
+  const [shown, setShown] = useState(share); const now = useRef(share); const key = share && `${share.protein} ${share.carbs} ${share.fat}`
+  useEffect(() => {
+    const from = now.current; const set = (next) => { now.current = next; setShown(next) }; let frame; let start
+    const step = (time) => {
+      start ??= time; const t = still || !from || !share || reducedMotion() ? 1 : Math.min(1, (time - start) / 380); const part = 1 - (1 - t) ** 3
+      set(t === 1 ? share : { protein: from.protein + (share.protein - from.protein) * part, carbs: from.carbs + (share.carbs - from.carbs) * part, fat: from.fat + (share.fat - from.fat) * part }); if (t < 1) frame = requestAnimationFrame(step)
+    }
+    frame = requestAnimationFrame(step); return () => cancelAnimationFrame(frame)
+    // The key stands for the three shares.
+  }, [key, still]) // eslint-disable-line react-hooks/exhaustive-deps
+  return still && share ? share : shown
+}
+const EDGES = [['protein', 'carbs'], ['carbs', 'fat'], ['fat', 'protein']]
+/** The day on a dinner plate. Each portion is a macro's share of the calories, and the handles between them can be dragged round the rim. */
+function DinnerPlate({ result, onSplit }) {
+  const box = useRef(null); const canvas = useRef(null); const plate = useRef(null); const grab = useRef(null)
+  const [width, setWidth] = useState(0); const [dragging, setDragging] = useState(null); const [turn, setTurn] = useState(START)
+  const share = result?.share || null; const shown = useGlide(share, dragging !== null)
+  // A bigger day fills more of the plate.
+  const fill = result ? Math.min(1, Math.max(0.78, Math.sqrt(result.calories / 2800))) : 1
+  useEffect(() => { plate.current = createPlate(canvas.current); const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width)); observer.observe(box.current); return () => observer.disconnect() }, [])
+  useEffect(() => { if (!width) return; plate.current.resize(width); plate.current.draw(share && shown, turn, fill) }, [width, share, shown, turn, fill])
+  const at = shown && { protein: turn + shown.protein * Math.PI * 2, carbs: turn + (shown.protein + shown.carbs) * Math.PI * 2, fat: turn }
+  const spot = (angle, radius) => ({ left: `${50 + Math.cos(angle) * radius * RADIUS * 100}%`, top: `${50 + Math.sin(angle) * radius * RADIUS * 100}%` })
+  const pointer = (event) => { const area = box.current.getBoundingClientRect(); return Math.atan2(event.clientY - area.top - area.height / 2, event.clientX - area.left - area.width / 2) }
+  /** Moves one handle by part of a full turn. Moving the handle where protein starts turns the start with it, so the other two stay where they are. */
+  function move(from, edge, amount) { const [before, after] = EDGES[edge]; const next = trade(from.share, before, after, amount); onSplit(next); if (edge === 2) setTurn(from.turn + (next.fat - from.share.fat) * Math.PI * 2) }
+  function drag(event) {
+    const held = grab.current; if (!held) return
+    const angle = pointer(event); let by = angle - held.angle; if (by > Math.PI) by -= Math.PI * 2; if (by < -Math.PI) by += Math.PI * 2
+    held.angle = angle; held.moved += by / (Math.PI * 2); move(held.from, held.edge, Math.round(held.moved * 100) / 100)
+  }
+  const drop = () => { grab.current = null; setDragging(null) }
+  const words = result && MACROS.map(([id, name]) => `${name} ${result.macros[id].grams} g, ${result.macros[id].percent}%`).join('; ')
+  return <div className="setting">
+    <svg className="cutlery" viewBox="0 0 60 320" aria-hidden="true"><defs><linearGradient id="steel" x1="0" x2="1"><stop offset="0" stopColor="#7d868c" /><stop offset=".3" stopColor="#f6f8f9" /><stop offset=".6" stopColor="#bcc4c9" /><stop offset="1" stopColor="#6a7379" /></linearGradient></defs><path d="M12 8c0-4 5-4 5 0l1 62h5L24 8c0-4 5-4 5 0v62h5l0-62c0-4 5-4 5 0l1 62h5L46 8c0-4 5-4 5 0l1 74c0 20-10 28-16 32l4 186c0 14-17 14-17 0l4-186c-6-4-16-12-16-32z" fill="url(#steel)" /></svg>
+    <div className={`dinner ${dragging !== null ? 'is-dragging' : ''}`} ref={box}><canvas ref={canvas} aria-hidden="true" />
+      {result && shown && <>
+        {MACROS.map(([id, name]) => { const middle = { protein: turn + shown.protein * Math.PI, carbs: turn + (shown.protein * 2 + shown.carbs) * Math.PI, fat: turn - shown.fat * Math.PI }[id]; return shown[id] >= 0.1 && <p key={id} className="portion" style={spot(middle, 0.47)} aria-hidden="true"><b>{result.macros[id].grams} g</b>{name}</p> })}
+        {EDGES.map(([before, after], edge) => <button type="button" key={before} role="slider" className="dinner-edge" style={spot(at[before], 0.88)} aria-label={`Between ${before} and ${after}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={result.macros[before].percent} aria-valuetext={words}
+          onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); grab.current = { edge, angle: pointer(event), moved: 0, from: { share, turn } }; setDragging(edge) }} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop}
+          onKeyDown={(event) => { const by = { ArrowLeft: -0.01, ArrowDown: -0.01, ArrowRight: 0.01, ArrowUp: 0.01, PageDown: -0.05, PageUp: 0.05, Home: -1, End: 1 }[event.key]; if (by) { event.preventDefault(); move({ share, turn }, edge, by) } }}><svg viewBox="0 0 32 32" aria-hidden="true" style={{ transform: `rotate(${at[before]}rad)` }}><circle cx="16" cy="16" r="15" /><path d="m12 11.5 4-4.5 4 4.5M12 20.5l4 4.5 4-4.5" /></svg></button>)}
+      </>}
+    </div>
+    <svg className="cutlery" viewBox="0 0 60 320" aria-hidden="true"><path d="M22 6c18 14 22 60 20 142l-10 2 3 150c0 14-17 14-17 0z" fill="url(#steel)" /></svg>
+  </div>
 }
 
 export function Calories({ plan, onChange, latest, logged, onPage }) {
@@ -63,8 +102,8 @@ export function Calories({ plan, onChange, latest, logged, onPage }) {
         <fieldset><legend>Your week</legend>
           <p className="calories-label" id="calories-day">Your day outside the gym</p>
           <Choice label="Your day outside the gym" options={DAYS} value={plan.day} onChange={(day) => set({ day })} />
-          <p className="calories-label">Training days a week <b>{full.training}</b></p>
-          <div className="pegs" role="group" aria-label="Training days a week">{Array.from({ length: 8 }, (_, count) => <button type="button" key={count} className={count > 0 && count <= full.training ? 'is-loaded' : ''} aria-pressed={count === full.training} aria-label={`${count} ${count === 1 ? 'day' : 'days'}`} onClick={() => set({ training: count })}><i />{count}</button>)}</div>
+          <p className="calories-label">Training days a week</p>
+          <div className="days"><Choice label="Training days a week" options={Array.from({ length: 8 }, (_, count) => [count, String(count)])} value={full.training} onChange={(training) => set({ training })} /></div>
           <small>{plan.training === undefined && logged ? 'Counted from your last four weeks of workouts. ' : ''}Based on about an hour each time.</small>
         </fieldset>
         <fieldset><legend>Your goal</legend>
@@ -73,25 +112,25 @@ export function Calories({ plan, onChange, latest, logged, onPage }) {
           <div className="pace-ends" aria-hidden="true"><span>Lose faster</span><span>Gain faster</span></div>
         </fieldset>
       </form>
-      {result && <button type="button" className="calories-dock" aria-label={`${formatNumber(result.calories)} kcal a day. Go to your macros`} onClick={() => target.current.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}><b>{formatNumber(result.calories)} kcal</b><span>{MACROS.map(([id, name]) => <i key={id}>{name} {result.macros[id].grams} g</i>)}</span></button>}</div>
+      {result && <button type="button" className="calories-dock" aria-label={`${formatNumber(result.calories)} kcal a day. Go to your macros`} onClick={() => target.current.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' })}><b>{formatNumber(result.calories)} kcal</b><span>{MACROS.map(([id, name]) => <i key={id}>{name} {result.macros[id].grams} g</i>)}</span></button>}</div>
 
       <section ref={target} className="calories-result" aria-label="Your daily target">
         <div className="calories-total" aria-live="polite">{result ? <><h2><span>{formatNumber(result.calories)}</span> kcal a day</h2><p>{result.rate ? pace(round(result.rate, 0.01)) : 'To stay the same weight'}</p></> : <><h2 className="is-waiting">{NEEDS[need]}</h2><p>Your target appears here as soon as everything is filled in.</p></>}</div>
-        {result ? <>
+        <DinnerPlate result={result} onSplit={(split) => set({ split })} />
+        {result && <>
           {result.limited && result.maintenance > result.calories && <p className="calories-note" role="status">This stops at 1,200 kcal. Going lower should only be done with a doctor or dietitian, so the pace is slower than you asked for.</p>}
           {result.limited && result.maintenance <= result.calories && <p className="calories-note" role="status">You already need so little that eating less isn’t advised without a doctor or dietitian.</p>}
           {result.tooLight && <p className="calories-note" role="status">Your weight is below the healthy range for your height, so this shows what keeps it steady instead. A doctor can help if you want to change it.</p>}
-          <MacroBar result={result} onSplit={(split) => set({ split })} />
-          <div className="split-choice"><Choice label="Macro split" options={SPLITS} value={own ? 'own' : plan.split} onChange={(split) => set({ split })} /><p>{own ? 'Your own split. ' : ''}Drag the edges between the plates to change it.</p></div>
+          <div className="split-choice"><Choice label="Macro split" options={SPLITS} value={own ? 'own' : plan.split} onChange={(split) => set({ split })} /><p>{own ? 'Your own split. ' : ''}Drag the round handles on the plate to change it.</p></div>
           <table className="macro-table"><caption className="sr-only">Macros a day</caption><thead><tr><th scope="col">Macro</th><th scope="col">Grams</th><th scope="col">Calories</th><th scope="col">Share</th></tr></thead><tbody>{MACROS.map(([id, name]) => <tr key={id}><th scope="row"><i className={`is-${id}`} />{name}</th><td>{result.macros[id].grams} g</td><td>{formatNumber(result.macros[id].calories)}</td><td>{result.macros[id].percent}%</td></tr>)}</tbody></table>
-          <p className="hint">That is {formatNumber(result.macros.protein.perKg)} g of protein for each kg you weigh. Most people who train do well on 1.4 to 2 g.</p>
+          <p className="hint">That is {formatNumber(result.macros.protein.perKg)} g of protein for each kg you weigh. Most people who train do well on 1.4 to 2 g. The portions on the plate show each macro’s share of your calories, not a real serving.</p>
 
           <h3>Where the number comes from</h3>
           <dl className="calories-sum"><div><dt>Your body at rest</dt><dd>{formatNumber(result.resting)}</dd></div><div><dt>Moving and training</dt><dd>+ {formatNumber(result.maintenance - result.resting)}</dd></div>{change !== 0 && <div><dt>{change < 0 ? 'Eating less to lose weight' : 'Eating more to gain'}</dt><dd>{change < 0 ? '−' : '+'} {formatNumber(Math.abs(change))}</dd></div>}<div><dt>Your day</dt><dd>{formatNumber(result.calories)} kcal</dd></div></dl>
 
           <div className="meals-head"><h3>Split over meals</h3><Choice label="Meals a day" options={[2, 3, 4, 5, 6].map((count) => [count, String(count)])} value={plan.meals} onChange={(count) => set({ meals: count })} /></div>
           <ul className="meals">{Array.from({ length: plan.meals }, (_, index) => <li key={index}><strong>Meal {index + 1}</strong><span>{meals.map(([name, grams]) => `${name} ${grams[index]} g`).join(', ')}</span></li>)}</ul>
-        </> : <div className="macro-bar is-empty" aria-hidden="true"><div className="macro-plates" /></div>}
+        </>}
       </section>
     </div>
     <details className="calories-about"><summary>How this is worked out, and when not to use it</summary><div>

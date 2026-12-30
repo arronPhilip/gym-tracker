@@ -10,7 +10,7 @@ export const NEW_PLAN = { units: 'metric', sex: null, age: null, height: null, d
 export const KCAL = { protein: 4, carbs: 4, fat: 9 }
 export const LOWEST = 1200
 const KCAL_PER_KG = 7700
-/** The share of calories each macro keeps at least, and at most, when the plates are dragged. */
+/** The share of calories each macro keeps at least, and at most, when the portions are dragged. */
 export const SHARE = { protein: [0.1, 0.6], fat: [0.15, 0.6], carbs: [0.05, 0.75] }
 
 const clamp = (value, [low, high]) => Math.min(high, Math.max(low, value))
@@ -45,10 +45,10 @@ function macros(calories, share, weight) {
   const protein = Math.round(calories * share.protein / 4), fat = Math.round(calories * share.fat / 9), carbs = Math.round((calories - protein * 4 - fat * 9) / 4)
   return Object.fromEntries(Object.entries({ protein, carbs, fat }).map(([name, grams]) => [name, { grams, calories: grams * KCAL[name], percent: Math.round(share[name] * 100), perKg: grams / weight }]))
 }
-/** Moves the line between protein and carbs, or between carbs and fat, to `at` (0 to 1). The third macro stays put. */
-export function moveEdge(share, edge, at) {
-  if (edge === 'protein') { const [low, high] = SHARE.protein; const protein = clamp(at, [Math.max(low, 1 - share.fat - SHARE.carbs[1]), Math.min(high, 1 - share.fat - SHARE.carbs[0])]); return { protein, fat: share.fat } }
-  const [low, high] = SHARE.fat; const fat = clamp(1 - at, [Math.max(low, 1 - share.protein - SHARE.carbs[1]), Math.min(high, 1 - share.protein - SHARE.carbs[0])]); return { protein: share.protein, fat }
+/** Hands part of the calories from one macro to another, as far as both limits allow. The third macro stays put. */
+export function trade(share, grow, shrink, amount) {
+  const room = (more, less) => Math.max(0, Math.min(SHARE[more][1] - share[more], share[less] - SHARE[less][0])); const moved = clamp(amount, [-room(shrink, grow), room(grow, shrink)])
+  const next = { ...share, [grow]: share[grow] + moved, [shrink]: share[shrink] - moved }; const tidy = (value) => Math.round(value * 10000) / 10000; return { protein: tidy(next.protein), fat: tidy(next.fat) }
 }
 /** Grams for each meal. Early meals take what doesn't divide evenly, so the meals add up to the day. */
 export const perMeal = (grams, meals) => Array.from({ length: meals }, (_, index) => Math.floor(grams / meals) + (index < grams % meals ? 1 : 0))

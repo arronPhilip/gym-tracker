@@ -1,7 +1,7 @@
-/* Calories and macros. Protein, carbs and fat are the red, blue and yellow plates. */
-.calories .is-protein { --plate: var(--plate-25); --on: #fff; }
-.calories .is-carbs { --plate: var(--plate-20); --on: #fff; }
-.calories .is-fat { --plate: var(--plate-15); --on: #14171a; }
+/* Calories and macros. Protein, carbs and fat take the colours of the chicken, rice and avocado on the plate. */
+.calories .is-protein { --food: #c47a35; }
+.calories .is-carbs { --food: #e6d9b8; }
+.calories .is-fat { --food: #86a93a; }
 .calories .page-head { align-items: end; }
 .calories .choice button { font-variant-numeric: tabular-nums; }
 .calories small { font-size: .875rem; color: var(--muted); }
@@ -28,13 +28,7 @@
 .calories-label { font-size: .9375rem; color: var(--muted); margin-top: 4px; }
 .calories-label b { color: var(--ink); margin-left: 4px; }
 
-/* Training days hang on a rail as small plates */
-.pegs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); width: 100%; background: linear-gradient(var(--edge), var(--edge)) 0 22px / 100% 4px no-repeat; }
-.pegs button { display: grid; justify-items: center; gap: 4px; min-height: 66px; align-content: start; font-variant-numeric: tabular-nums; color: var(--muted); border-radius: 8px; }
-.pegs i { width: 12px; height: 44px; display: block; border-radius: 4px; transform: scaleY(.36); background: var(--edge); transition: transform .2s var(--ease), background-color .2s; }
-.pegs .is-loaded i { transform: none; background: linear-gradient(#ffffff2e, transparent 40%, #00000059), var(--plate-10); }
-.pegs [aria-pressed=true] { color: var(--ink); font-weight: 720; }
-.pegs [aria-pressed=true]:first-child i { background: var(--ink); }
+.days .choice button { min-width: 38px; padding: 0 8px; }
 
 .pace { width: 100%; margin-top: 4px; }
 .pace > span { display: block; font-size: 1.0625rem; font-weight: 660; color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -53,20 +47,17 @@
 .calories-total p { margin-top: 8px; font-size: 1.0625rem; color: var(--muted); }
 .calories-note { margin-top: 18px; padding: 12px 16px; border-radius: 8px; box-shadow: inset 0 0 0 1.5px var(--edge); max-width: 62ch; }
 
-.macro-bar { position: relative; margin: 28px 0 20px; padding: 0 26px; height: 196px; --steel: linear-gradient(#7d868c, #f4f6f7 22%, #b4bcc1 45%, #626b71 80%, #3c4348); }
-.macro-bar::before { content: ''; position: absolute; inset: calc(50% - 10px) 0; border-radius: 5px; background: var(--steel); }
-.macro-plates { position: relative; height: 100%; display: flex; align-items: center; }
-.macro-plate { height: 100%; display: grid; align-content: center; justify-items: center; overflow: hidden; border-radius: 10px; color: var(--on); background: linear-gradient(#ffffff24, #ffffff52 12%, transparent 36%, #0000001a 62%, #00000073), linear-gradient(90deg, #00000047, transparent 10px calc(100% - 10px), #00000047), var(--plate); transition: width .25s var(--ease); }
-.macro-plate.is-carbs { height: 88%; }
-.macro-plate.is-fat { height: 74%; background: linear-gradient(#ffffff24, #ffffff52 12%, transparent 36%, #0000000d 62%, #00000047), linear-gradient(90deg, #00000033, transparent 10px calc(100% - 10px), #00000033), var(--plate); }
-.macro-plate b { font-size: clamp(1.125rem, 2.3vw, 1.75rem); font-weight: 760; font-stretch: var(--wide); letter-spacing: -.02em; white-space: nowrap; }
-.macro-plate span { font-weight: 600; }
-.macro-edge { position: absolute; top: 0; width: 44px; height: 100%; margin-left: -22px; display: grid; place-items: center; cursor: ew-resize; touch-action: pan-y; border-radius: 8px; transition: left .25s var(--ease); }
-.macro-edge i { width: 16px; height: 52px; border-radius: 8px; background: linear-gradient(90deg, #5a6369 5px, transparent 5px 7px, #5a6369 7px 9px, transparent 9px 11px, #5a6369 11px) center / 14px 18px no-repeat, #f4f6f7; background: #f4f6f7; box-shadow: 0 0 0 2px #14171a, 0 3px 8px #00000059; transition: transform .15s var(--ease); }
-.macro-edge:active i { transform: scale(1.08); }
-.is-dragging .macro-plate, .is-dragging .macro-edge { transition: none; }
-.is-dragging { user-select: none; }
-.macro-bar.is-empty { opacity: .55; }
+.setting { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 2vw, 28px); margin: 20px 0 22px; }
+.cutlery { height: min(300px, 56%); width: 46px; filter: drop-shadow(0 3px 3px #0000004d); }
+.dinner { position: relative; flex: 0 1 470px; aspect-ratio: 1; min-width: 0; }
+.dinner canvas { display: block; width: 100%; height: 100%; }
+.portion { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; padding: 5px 11px 6px; border-radius: 5px; background: #fffdf8; color: #1c1a17; box-shadow: 0 1px 0 #0000001f, 0 3px 8px #00000059; font-size: .8125rem; line-height: 1.15; pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.portion b { font-size: 1.125rem; font-weight: 760; font-stretch: var(--wide); letter-spacing: -.02em; }
+.dinner-edge { position: absolute; width: 48px; height: 48px; margin: -24px; display: grid; place-items: center; border-radius: 50%; cursor: grab; touch-action: none; }
+.dinner-edge svg { width: 34px; height: 34px; filter: drop-shadow(0 2px 4px #00000066); }
+.dinner-edge circle { fill: #14171a; stroke: #fff; stroke-width: 2; }
+.dinner-edge path { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.is-dragging, .is-dragging .dinner-edge { cursor: grabbing; user-select: none; }
 .split-choice p { margin-top: 8px; font-size: .9375rem; color: var(--muted); }
 
 .macro-table { width: 100%; margin-top: 24px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -74,7 +65,7 @@
 .macro-table th:first-child { padding-left: 0; text-align: left; }
 .macro-table thead th { padding-top: 0; font-size: .875rem; font-weight: 450; color: var(--muted); }
 .macro-table tbody th, .macro-table td:nth-child(2) { font-weight: 660; }
-.macro-table i { display: inline-block; width: 8px; height: 20px; margin-right: 10px; vertical-align: -4px; border-radius: 3px; background: var(--plate); }
+.macro-table i { display: inline-block; width: 14px; height: 14px; margin-right: 10px; vertical-align: -2px; border-radius: 50%; background: var(--food); box-shadow: inset 0 0 0 1px #0000002e; }
 .calories-sum { max-width: 460px; }
 .calories-sum div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; }
 .calories-sum dt { color: var(--muted); }
@@ -110,7 +101,11 @@
   .calories-dock { bottom: calc(70px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 480px) {
-  .macro-bar { margin-inline: -8px; padding-inline: 14px; height: 168px; }
-  .macro-plate b { font-size: 1.125rem; }
-  .macro-plate span { font-size: .875rem; }
+  .cutlery { display: none; }
+  .setting { margin-inline: -14px; }
+  .portion { padding: 4px 9px 5px; }
+  .portion b { font-size: 1rem; }
+  .days, .days .choice { width: 100%; }
+  .days .choice { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+  .days .choice button { min-width: 0; padding: 0; }
 }

@@ -35,30 +35,37 @@ export function Modal({ title, children, onClose, wide = false }) {
 const DAY = 86400000
 const time = (date) => new Date(`${date}T12:00:00`).getTime()
 const shortDate = (date) => new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-function niceTicks(low, high) {
-  const rough = (high - low) / 3; const power = 10 ** Math.floor(Math.log10(rough)); const step = [1, 2, 2.5, 5, 10].map((n) => n * power).find((n) => n >= rough)
+function niceTicks(low, high, whole) {
+  const rough = whole ? Math.max(1, (high - low) / 3) : (high - low) / 3; const power = 10 ** Math.floor(Math.log10(rough)); const step = [1, 2, 2.5, 5, 10].map((n) => n * power).find((n) => n >= rough && (!whole || Number.isInteger(n)))
   const ticks = []; for (let value = Math.max(0, Math.floor(low / step) * step); value < high + step; value += step) ticks.push(value)
   return ticks
 }
-export function Chart({ points, unit = 'kg', label = 'Progress', height = 250, empty = 'Complete a set to start this chart.' }) {
+/** Buttons where one is always chosen, such as a period. `options` holds [value, label] pairs. */
+export function Choice({ label, options, value, onChange }) { return <div className="choice" role="group" aria-label={label}>{options.map(([option, name]) => <button type="button" key={option} aria-pressed={option === value} onClick={() => onChange(option)}>{name}</button>)}</div> }
+/**
+ * `format` writes a value with its unit, `whole` keeps the scale to whole numbers, `dated` adds years to the dates
+ * and `description` replaces the point-by-point text for screen readers where a table already gives it.
+ */
+export function Chart({ points, unit = 'kg', label = 'Progress', height = 250, empty = 'Complete a set to start this chart.', format = (value) => `${formatNumber(value)} ${unit}`, whole = false, dated = false, description }) {
   const box = useRef(null); const [width, setWidth] = useState(0); const [active, setActive] = useState(null)
   useEffect(() => { const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width)); observer.observe(box.current); return () => observer.disconnect() }, [])
   if (!points.length) return <div ref={box} className="chart-empty" style={{ minHeight: height }}><p>{empty}</p></div>
   const values = points.map((p) => p.value); const spread = Math.max(...values) - Math.min(...values) || Math.max(4, values[0] * .1)
-  const ticks = niceTicks(Math.max(0, Math.min(...values) - spread * .1), Math.max(...values) + spread * .1)
-  const left = 44, right = 20, top = 34, bottom = 30; const low = ticks[0], high = ticks.at(-1)
+  const ticks = niceTicks(Math.max(0, Math.min(...values) - spread * .1), Math.max(...values) + spread * .1, whole)
+  const widest = Math.max(...ticks.map((tick) => formatNumber(tick).length)); const day = dated ? formatDate : shortDate
+  const left = widest > 5 ? 14 + widest * 7.5 : 44, right = 20, top = 34, bottom = 30; const low = ticks[0], high = ticks.at(-1)
   const start = time(points[0].date), span = Math.max(DAY, time(points.at(-1).date) - start)
   const spots = points.map((p) => ({ ...p, x: points.length === 1 ? (left + width - right) / 2 : left + (time(p.date) - start) / span * (width - left - right), y: top + (high - p.value) / (high - low) * (height - top - bottom) }))
   const shown = spots[active ?? spots.length - 1] || spots.at(-1)
   function follow(event) { const x = event.clientX - box.current.getBoundingClientRect().left; setActive(spots.reduce((best, spot, index) => Math.abs(spot.x - x) < Math.abs(spots[best].x - x) ? index : best, 0)) }
   const anchor = shown.x > width - 90 ? 'end' : shown.x < 110 ? 'start' : 'middle'
-  return <div className="chart" ref={box} style={{ minHeight: height }}>{width > 0 && <svg width={width} height={height} role="img" aria-label={`${label}: ${points.map((p) => `${formatDate(p.date)} ${formatNumber(p.value)} ${unit}`).join('; ')}`} onPointerMove={follow} onPointerDown={follow} onPointerLeave={() => setActive(null)}>
+  return <div className="chart" ref={box} style={{ minHeight: height }}>{width > 0 && <svg width={width} height={height} role="img" aria-label={description || `${label}: ${points.map((p) => `${formatDate(p.date)} ${format(p.value)}`).join('; ')}`} onPointerMove={follow} onPointerDown={follow} onPointerLeave={() => setActive(null)}>
     {ticks.map((tick) => { const y = top + (high - tick) / (high - low) * (height - top - bottom); return <g key={tick}><line x1={left} x2={width - right} y1={y} y2={y} className="chart-grid" /><text x={left - 10} y={y + 4} textAnchor="end">{formatNumber(tick)}</text></g> })}
     <path d={spots.map((spot, index) => `${index ? 'L' : 'M'}${spot.x},${spot.y}`).join(' ')} className="chart-line" />
     {spots.length <= 30 && spots.map((spot) => <circle key={spot.date} cx={spot.x} cy={spot.y} r="3" className="chart-dot" />)}
     {active !== null && <line x1={shown.x} x2={shown.x} y1={top} y2={height - bottom} className="chart-guide" />}
     <circle cx={shown.x} cy={shown.y} r="6.5" className="chart-active" />
-    <text x={anchor === 'end' ? shown.x + 7 : anchor === 'start' ? shown.x - 7 : shown.x} y={Math.max(14, shown.y - 16)} textAnchor={anchor} className="chart-value">{formatNumber(shown.value)} {unit}{active !== null ? `, ${shortDate(shown.date)}` : ''}</text>
-    <text x={spots.length === 1 ? spots[0].x : left} y={height - 6} textAnchor={spots.length === 1 ? 'middle' : 'start'}>{shortDate(points[0].date)}</text>{points.length > 1 && <text x={width - right} y={height - 6} textAnchor="end">{shortDate(points.at(-1).date)}</text>}
+    <text x={anchor === 'end' ? shown.x + 7 : anchor === 'start' ? shown.x - 7 : shown.x} y={Math.max(14, shown.y - 16)} textAnchor={anchor} className="chart-value">{format(shown.value)}{active !== null ? `, ${day(shown.date)}` : ''}</text>
+    <text x={spots.length === 1 ? spots[0].x : left} y={height - 6} textAnchor={spots.length === 1 ? 'middle' : 'start'}>{day(points[0].date)}</text>{points.length > 1 && <text x={width - right} y={height - 6} textAnchor="end">{day(points.at(-1).date)}</text>}
   </svg>}</div>
 }

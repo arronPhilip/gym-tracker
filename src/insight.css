@@ -1,0 +1,90 @@
+/* Progress, history, routines and bodyweight. The tokens and shared controls are in index.css. */
+.choice { display: flex; flex-wrap: wrap; gap: 6px; }
+.choice button { min-height: 44px; padding: 0 14px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--edge); font-size: .9375rem; transition: transform .15s var(--ease); }
+.choice button:active { transform: scale(.97); }
+.choice [aria-pressed=true] { background: var(--action); color: var(--on-action); font-weight: 620; box-shadow: none; }
+.records .button, .day-table .link, .day-head .link, .entries > .link, .browse, .session-details .button, .routines .actions .button, .starters .button { min-height: 44px; }
+@media (hover: hover) { .choice button:hover:not([aria-pressed=true]) { background: color-mix(in srgb, var(--ink) 8%, transparent); } }
+
+/* Progress */
+.record h1, .records strong, .session-name strong, .session-details h3, .routines li strong, .entries, .toast { overflow-wrap: anywhere; }
+.record h1 { max-width: 24ch; }
+.records span, .session-name { min-width: 0; }
+.chart-controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 28px; margin-top: 40px; }
+.chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; margin: 24px 0 8px; }
+.record .chart-head h2 { margin: 0; }
+.chart-head p { font-weight: 620; }
+.chart-empty p { max-width: 40ch; padding: 0 16px; text-wrap: balance; }
+.day-table { margin-top: 28px; }
+.day-table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.day-table caption { text-align: left; font-weight: 720; font-stretch: var(--wide); margin-bottom: 6px; }
+.day-table th, .day-table td { padding: 11px 0 11px 16px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.day-table th:first-child { padding-left: 0; text-align: left; font-weight: 450; }
+.day-table thead th { color: var(--muted); font-size: .875rem; font-weight: 450; }
+.day-table td:nth-child(2) { font-weight: 620; }
+.records .search { margin: 0 0 10px; }
+
+/* Training calendar: rubber plates hung on their days */
+.main > .calendar { margin-bottom: 36px; }
+.calendar-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
+.calendar-head > div { display: flex; }
+.calendar-head p { color: var(--muted); }
+.calendar-head strong { color: var(--ink); font-size: 1.25rem; font-weight: 720; font-stretch: var(--wide); letter-spacing: -.015em; margin-right: 4px; }
+.is-earlier { transform: rotate(90deg); }
+.is-later { transform: rotate(-90deg); }
+.calendar-grid { margin-top: 6px; }
+.calendar-months, .calendar-grid [role=row] { display: grid; grid-template-columns: 34px repeat(var(--weeks), minmax(0, 1fr)); align-items: center; }
+.calendar-months { height: 26px; }
+.calendar-months span { white-space: nowrap; padding-left: 5px; }
+.calendar-months, .calendar-grid [role=rowheader] { color: var(--muted); font-size: .8125rem; }
+.calendar-grid [role=gridcell] { height: 44px; }
+.calendar-grid button { position: relative; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 8px; cursor: default; }
+/* An empty peg */
+.calendar-grid button::before { content: ''; position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--edge); opacity: .55; }
+.calendar-grid button[aria-pressed] { cursor: pointer; }
+.calendar-grid button[aria-pressed]::before { content: none; }
+.calendar-grid button.is-today { box-shadow: inset 0 0 0 2px var(--ink); }
+.calendar-grid button:focus-visible { outline-offset: -1px; z-index: 1; }
+.calendar-grid svg { --size: 20px; width: var(--size); height: var(--size); transition: transform .15s var(--ease); }
+.calendar-grid .is-medium svg { --size: 28px; }
+.calendar-grid .is-large svg { --size: 36px; }
+.plate-face { fill: light-dark(#262b2f, #6b757b); }
+.plate-ring { fill: none; stroke: #fff; stroke-opacity: .3; stroke-width: 2; }
+.plate-hole { fill: var(--ground); }
+.calendar-grid [aria-pressed=true] .plate-face { fill: var(--plate-25); }
+.calendar-grid [aria-pressed=true] .plate-ring { stroke-opacity: .6; }
+.calendar-grid button[aria-pressed]:active svg { transform: scale(.92); }
+@media (hover: hover) { .calendar-grid button[aria-pressed]:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); } }
+
+/* History */
+.day-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 20px; margin-bottom: 8px; }
+.session-details .worked { color: var(--muted); }
+.session-details .is-record { box-shadow: inset 0 0 0 1.5px var(--ink); font-weight: 620; }
+.is-record small { display: block; font-weight: 450; }
+
+/* Routines */
+.routines .routine-head { align-items: flex-start; }
+.routine-head > div { min-width: 0; }
+.works { color: var(--muted); font-size: .9375rem; margin-top: 6px; }
+.routines-empty .empty { padding: 12px 0 0; text-align: left; justify-items: start; }
+.routines-empty .empty p { max-width: 60ch; }
+.browse { margin-top: 28px; }
+.starters { margin-top: 40px; scroll-margin-top: 80px; }
+.browse + .starters { margin-top: 20px; }
+.starters > h2 { font-size: 1.5rem; }
+.starters > p { color: var(--muted); max-width: 62ch; margin: 8px 0 24px; }
+.starters > ul > li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px clamp(32px, 6vw, 96px); padding: 28px 0; border-top: 1px solid var(--line); }
+.starter-text h3 { font-size: 1.375rem; }
+.starter-text > p { color: var(--muted); margin: 8px 0 18px; max-width: 40ch; }
+.starter-text .error-text { color: var(--alert); margin-top: 12px; }
+.starters ol li { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; }
+.starters .works { margin-top: 10px; }
+
+@media (max-width: 620px) {
+  .day-table .of-estimate, .day-table .of-volume { display: none; }
+  .day-table [data-metric=estimate] .of-estimate, .day-table [data-metric=volume] .of-volume { display: table-cell; }
+  .calendar-head strong { display: block; }
+  .routines .routine-head { flex-wrap: wrap; }
+  .routines .routine-head > div { flex: 1 1 180px; }
+  .starters > ul > li { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+}

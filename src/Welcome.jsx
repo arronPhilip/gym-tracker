@@ -83,7 +83,7 @@ function Lifter({ name, label, floor, image }) {
 }
 
 const TRY = ['Squat', 'Pull-up', 'Barbell bench press', 'Barbell row', 'Overhead press', 'Barbell curl', 'Hanging leg raise', 'Calf raise']
-const TRY_SETS = 8
+const TRY_SETS = 10
 const DAY = '2026-01-01'
 /** Completed sets for some exercises, in the shape the app saves them. */
 const sample = (lifts, date = DAY) => ({ date, exercises: lifts.map(({ name, weight = 0, reps = 8, sets = TRY_SETS }) => ({ name, sets: Array.from({ length: sets }, () => ({ weight, reps, completed: true })) })) })
@@ -164,7 +164,7 @@ function Library() {
   return <section className="library-tour room" aria-labelledby="library-tour">
     <div className="library-tour-head"><h2 id="library-tour">{LIBRARY.length} exercises, each with a short video.</h2><p>{MANNEQUIN_NAMES.length} of them also have a 3D mannequin you can turn around. If yours is missing, type its name and log it anyway.</p></div>
     <div className="library-tour-figure">
-      <Lifter name={name} label={`3D mannequin showing the ${name.toLowerCase()}`} />
+      <Lifter name={name} floor={1.1} label={`3D mannequin showing the ${name.toLowerCase()}`} />
       <p aria-live="polite"><strong>{name}</strong><span>{sentence(listWords(main))} in red{helping.length > 0 && `, ${listWords(helping)} in a lighter shade`}.</span></p>
     </div>
     <div className="library-tour-names">
@@ -199,7 +199,7 @@ function SampleProgress() {
 export default function Welcome({ signIn }) {
   const [plates, setPlates] = useState([25, 15, 5]); const door = useRef(null)
   useEffect(() => { document.title = 'Torsa, a workout log that shows your muscles'; window.scrollTo(0, 0) }, [])
-  function goToSignIn() { door.current.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); door.current.focus({ preventScroll: true }) }
+  function goToSignIn() { door.current.scrollIntoView({ block: 'end', behavior: reducedMotion() ? 'auto' : 'smooth' }); door.current.focus({ preventScroll: true }) }
   return <div className="welcome">
     <main>
       <section className="opening room" aria-labelledby="opening">

@@ -1,14 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { findExercise } from '../exercises.js'
-import { BONES, MANNEQUIN_NAMES, progressAt, solve } from './poses.js'
+import { findExercise, LIBRARY } from '../exercises.js'
+import { BONES, isLoop, MANNEQUIN_NAMES, progressAt, solve } from './poses.js'
 
 const distance = (a, b) => Math.hypot(...a.map((value, index) => value - b[index]))
-const steps = Array.from({ length: 21 }, (_, index) => index / 20)
+// Loops do more in one repetition and take longer, so they are looked at in smaller steps
+const stepsFor = (name) => { const count = isLoop(name) ? 60 : 20; return Array.from({ length: count + 1 }, (_, index) => index / count) }
 for (const name of MANNEQUIN_NAMES) test(`${name}: the mannequin can hold every position`, () => {
   assert.ok(findExercise(name), 'is in the exercise library')
   let previous
-  for (const k of steps) {
+  for (const k of stepsFor(name)) {
     const pose = solve(name, k)
     for (const limb of pose.sides) {
       assert.ok(limb.short < 0.012, `out of reach by ${limb.short.toFixed(3)} m at ${k}`)

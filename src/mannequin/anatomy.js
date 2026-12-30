@@ -78,7 +78,7 @@ function halfway(rest, now) {
 /** Where each part of one side of the body is and which way it faces. */
 export function frames(pose, limb) {
   const { side } = limb; const out = [0, 0, side]; const spine = unit([pose.waist[0] - pose.hip[0], pose.waist[1] - pose.hip[1], 0]); const up = [...pose.up, 0]
-  const pelvis = [[spine[1], -spine[0], 0], spine, out], chest = [[...pose.front, 0], up, out]
+  const pelvis = [[spine[1], -spine[0], 0], spine, out], chest = [pose.facing, up, pose.across.map((value) => value * side)]
   // The hinge of the knee and elbow gives every limb part its front, even when the limb is straight.
   const limbParts = (root, joint, end, bend) => { const hinge = unit(cross(between(root, end), bend)); return [[root, joint], [joint, end]].map(([from, to]) => { const along = between(from, to); return [unit(cross(hinge, along)), along, hinge.map((value) => value * side)] }) }
   const [thigh, shin] = limbParts(limb.hip, limb.knee, limb.ankle, limb.kneeSide); const [arm, forearm] = limbParts(limb.shoulder, limb.elbow, limb.hand, limb.elbowSide.map((value) => -value))

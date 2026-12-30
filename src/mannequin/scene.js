@@ -94,7 +94,7 @@ export function createMannequin(canvas, name = '', { body: alone = false } = {})
   const rod = (radius, length, surface, parent) => { const mesh = make(new CylinderGeometry(radius, radius, length, 28), surface, parent); mesh.rotation.x = Math.PI / 2; return mesh }
   const first = solve(name, 0); const held = new Group(); world.add(held)
   if (first.bar) {
-    rod(0.014, 1.5, steel, held); const heavy = /squat|deadlift|thrust|good morning|calf|shrug/i.test(name) && !/front/i.test(name)
+    rod(0.014, 1.5, steel, held); const heavy = /squat|deadlift|rack pull|thrust|good morning|calf|shrug/i.test(name) && !/front/i.test(name)
     const plates = platesPerSide(/curl|skull|upright/i.test(name) ? 0 : heavy ? 110 : 60).plates.filter((plate) => PLATE[plate])
     for (const side of [1, -1]) { rod(0.025, 0.36, steel, held).position.z = side * 0.88; let z = 0.7; for (const plate of plates) { const [color, radius, width] = PLATE[plate]; const disc = rod(radius, width, material(color, 0.55), held); disc.position.z = side * (z + width / 2); rod(0.07, width + 0.008, steel, held).position.z = side * (z + width / 2); z += width + 0.006 } if (!plates.length) for (const [radius, width] of [[0.13, 0.034]]) rod(radius, width, material('#1f9353', 0.55), held).position.z = side * (z + width / 2) }
   }
@@ -108,7 +108,15 @@ export function createMannequin(canvas, name = '', { body: alone = false } = {})
   // Equipment that stays put, except pads that follow the shins and a leg press sled that follows the feet
   const box = (size, position, surface = pad, tilt = 0) => { const mesh = make(new BoxGeometry(...size), surface); mesh.position.set(...position); mesh.rotation.z = tilt; return mesh }
   const cushion = (length, width, position, tilt = 0) => { const mesh = make(new CapsuleGeometry(0.035, length - 0.07, 6, 20), pad); mesh.scale.z = width / 0.07; mesh.rotation.z = Math.PI / 2 + tilt; mesh.position.set(...position); return mesh }
-  const followers = []
+  const followers = []; const tones = { steel, rubber, pad, yellow, red: material(PLATE[25][0], 0.55), blue: material(PLATE[20][0], 0.55) }
+  const line = new Vector3(); const stretch = (mesh, from, to) => { line.subVectors(to, from); mesh.position.copy(from); mesh.quaternion.setFromUnitVectors(UP, line.normalize()) }
+  // Machines are put together from these two parts. Both may move: a link is a round bar between two points, a block is a box or a cushion.
+  ;(first.props || []).forEach(({ type, both, tone, r, size }, index) => { if (type === 'link' || type === 'block') for (const side of both ? [1, -1] : [1]) {
+    const at = ([x, y, z = 0]) => new Vector3(x, y, z * side); const link = type === 'link'; const soft = tone === 'pad' && !link
+    const mesh = link ? make(new CylinderGeometry(r, r, 1, r > 0.1 ? 40 : 20), tones[tone]) : make(soft ? new CapsuleGeometry(size[1] / 2, size[0] - size[1], 6, 20) : new BoxGeometry(...size), tones[tone]); if (soft) mesh.scale.z = size[2] / size[1]
+    if (link && r < 0.01) mesh.castShadow = false
+    followers.push((pose) => { const prop = pose.props[index]; if (link) { const a = at(prop.a), b = at(prop.b); stretch(mesh, a, b); mesh.scale.y = a.distanceTo(b); mesh.position.lerp(b, 0.5) } else { mesh.position.copy(at(prop.at)); mesh.rotation.z = (soft ? Math.PI / 2 : 0) + prop.tilt * Math.PI / 180 } })
+  } })
   for (const prop of first.props || []) {
     const { type, x = 0, z = 0, height = 0 } = prop
     if (type === 'bench') { const width = prop.wide ? 1.0 : 0.27; if (prop.wide) box([prop.length, 0.08, width], [x, height - 0.04, z]); else cushion(prop.length, width, [x, height - 0.035, z]); for (const end of [-1, 1]) prop.wide ? [-0.4, 0.4].forEach((side) => box([0.05, height - 0.08, 0.05], [x + end * (prop.length / 2 - 0.05), (height - 0.08) / 2, side], rubber)) : (box([0.05, height - 0.06, 0.05], [x + end * (prop.length / 2 - 0.14), (height - 0.06) / 2, z], rubber), box([0.06, 0.04, 0.36], [x + end * (prop.length / 2 - 0.14), 0.02, z], rubber)) }
@@ -122,12 +130,11 @@ export function createMannequin(canvas, name = '', { body: alone = false } = {})
     if (type === 'sled') { const tilt = 42 * Math.PI / 180; cushion(0.42, 0.42, [prop.hip[0] - 0.02, prop.hip[1] - 0.14, 0], tilt * 0.3); cushion(0.78, 0.4, [prop.hip[0] - 0.36, prop.hip[1] + 0.15, 0], -tilt); const platform = box([0.05, 0.46, 0.62], [0, 0, 0], rubber, tilt); const back = [0.16, -0.16].map(() => rod(0.16, 0.05, material(PLATE[25][0], 0.55))); followers.push((pose) => { const at = pose.props[0].at; const x2 = at[0] + 0.1, y2 = at[1] + 0.09; platform.position.set(x2, y2, 0); back.forEach((disc, index) => disc.position.set(x2 + 0.1, y2 + 0.08, index ? -0.42 : 0.42)) }); const rail = 1.35; for (const side of [-0.34, 0.34]) box([rail, 0.05, 0.05], [prop.hip[0] + 0.55, prop.hip[1] + 0.2, side], rubber, tilt); box([0.06, 0.95, 0.72], [0.72, 0.47, 0], rubber); box([0.06, 0.3, 0.5], [-0.62, 0.15, 0], rubber); box([1.4, 0.04, 0.08], [0.05, 0.02, 0], rubber) }
   }
 
-  const line = new Vector3(); const turnTo = new Quaternion(); const basis = new Matrix4()
-  const stretch = (mesh, from, to) => { line.subVectors(to, from); mesh.position.copy(from); mesh.quaternion.setFromUnitVectors(UP, line.normalize()) }
-  const face = (group, at, front, up) => { basis.makeBasis(v(front), v(up), SIDE); group.position.set(at[0], at[1], 0); group.quaternion.setFromRotationMatrix(basis) }
+  const turnTo = new Quaternion(); const basis = new Matrix4()
+  const face = (group, at, front, up, across = [0, 0, 1]) => { basis.makeBasis(v(front), v(up), v(across)); group.position.set(at[0], at[1], 0); group.quaternion.setFromRotationMatrix(basis) }
   function pose(k) {
     const now = solve(name, k); const low = [Math.sin(now.lean * Math.PI / 180), Math.cos(now.lean * Math.PI / 180)]
-    face(pelvis, now.hip, [low[1], -low[0]], low); face(chest, now.waist, now.front, now.up); belly.rotation.z = -(now.bend || 0) * Math.PI / 360
+    face(pelvis, now.hip, [low[1], -low[0]], low); face(chest, now.waist, now.facing, now.up, now.across); belly.rotation.z = -(now.bend || 0) * Math.PI / 360
     // Keep the face looking ahead instead of at the floor in standing hinges
     head.rotation.z = now.lean > 20 && now.lean < 85 ? now.lean * Math.PI / 500 : 0
     now.sides.forEach((side, index) => {
@@ -148,9 +155,9 @@ export function createMannequin(canvas, name = '', { body: alone = false } = {})
 
   // Frame the whole movement once, so the camera never has to move. Start behind the body when the main muscles are there.
   const low = new Vector3(Infinity, 0, 0), high = new Vector3(-Infinity, 0.6, 0)
-  for (let i = 0; i <= 8; i++) { const now = solve(name, i / 8); const points = [now.shoulder.map((value, index) => value + now.up[index] * 0.36), ...now.sides.flatMap((side) => [side.hand, side.knee, side.ankle, side.hip]), ...(now.cable ? [now.cable] : []), ...(first.props?.[0]?.type === 'sled' ? [[0.8, 1.3], [-0.95, 0]] : [])]; for (const [x, y] of points) { low.x = Math.min(low.x, x - 0.12); high.x = Math.max(high.x, x + 0.12); high.y = Math.max(high.y, y + 0.08) } }
+  for (let i = 0; i <= 8; i++) { const now = solve(name, i / 8); const points = [now.shoulder.map((value, index) => value + now.up[index] * 0.36), ...now.sides.flatMap((side) => [side.hand, side.knee, side.ankle, side.hip]), ...(now.cable ? [now.cable] : []), ...(now.frame || []), ...(first.props?.[0]?.type === 'sled' ? [[0.8, 1.3], [-0.95, 0]] : [])]; for (const [x, y] of points) { low.x = Math.min(low.x, x - 0.12); high.x = Math.max(high.x, x + 0.12); high.y = Math.max(high.y, y + 0.08) } }
   const target = new Vector3((low.x + high.x) / 2, high.y / 2, 0); floor.position.x = target.x
-  const spread = alone ? 0.86 : Math.max(high.x - low.x, first.bar ? 1.5 : 1.0); const behind = ['lats', 'mid back', 'rear shoulders', 'upper traps', 'hamstrings', 'glutes', 'calves'].includes(muscles(name).main[0]) && !/row|leg curl|thrust|bridge/i.test(name); let yaw = name === 'Hip thrust' ? 1.05 : behind || name === 'Barbell row' || name === 'Seated cable row' ? -0.8 : 0.62; let pitch = alone ? 0.06 : 0.2; let aspect = 1.6; let wide = 1, tall = 1; if (alone) yaw = Math.PI / 2 - 0.35
+  const spread = alone ? 0.86 : Math.max(high.x - low.x, first.wide || (first.bar ? 1.5 : 1.0)); const behind = ['lats', 'mid back', 'rear shoulders', 'upper traps', 'hamstrings', 'glutes', 'calves'].includes(muscles(name).main[0]) && !/row|leg curl|thrust|bridge/i.test(name); let yaw = name === 'Hip thrust' ? 1.05 : behind || name === 'Barbell row' || name === 'Seated cable row' ? -0.8 : 0.62; let pitch = alone ? 0.06 : 0.2; let aspect = 1.6; let wide = 1, tall = 1; if (first.view !== undefined) yaw = first.view; if (alone) yaw = Math.PI / 2 - 0.35
   function draw() {
     const half = Math.tan(15 * Math.PI / 180); const distance = Math.max((high.y / 2 + 0.1) / half, (spread / 2 + 0.12) / (half * aspect)) + (alone ? 0.15 : 0.55)
     camera.position.set(target.x + Math.sin(yaw) * Math.cos(pitch) * distance, target.y + Math.sin(pitch) * distance, Math.cos(yaw) * Math.cos(pitch) * distance); camera.lookAt(target)

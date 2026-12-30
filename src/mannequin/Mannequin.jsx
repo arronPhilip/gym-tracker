@@ -11,7 +11,7 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 export function Mannequin({ name }) {
   const canvas = useRef(null); const figure = useRef(null); const phase = useRef(0); const grab = useRef(null)
   const [state, setState] = useState('loading'); const [playing, setPlaying] = useState(() => !reducedMotion()); const [slow, setSlow] = useState(false)
-  const redraw = () => figure.current?.show(progressAt(phase.current))
+  const redraw = () => figure.current?.show(progressAt(phase.current, name))
 
   useEffect(() => {
     let stopped = false; let observer; const element = canvas.current

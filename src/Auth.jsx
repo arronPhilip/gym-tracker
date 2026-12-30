@@ -21,7 +21,7 @@ function GoogleButton({ clientId, onCredential, onError }) {
     }
     let script = document.querySelector('script[data-gymtrack-google]')
     if (!script) { script = document.createElement('script'); script.src = 'https://accounts.google.com/gsi/client'; script.async = true; script.defer = true; script.dataset.gymtrackGoogle = 'true'; document.head.appendChild(script) }
-    const failed = () => { if (active) onError('Google sign-in could not load. Check your connection or browser blocking settings.') }
+    const failed = () => { script.remove(); if (active) onError('Google sign-in could not load. Check your connection or browser blocking settings.') }
     if (window.google?.accounts?.id) render()
     else script.addEventListener('load', render)
     script.addEventListener('error', failed)
@@ -35,7 +35,7 @@ export function PrivacyPage() {
 export function AuthBoundary({ children }) {
   const [auth, setAuth] = useState(null)
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(false); const [attempt, setAttempt] = useState(0)
   const [returning] = useState(signedInBefore)
   const load = useCallback(async () => {
     try { const value = await request('auth/session'); setCsrfToken(value.csrfToken); setAccountId(value.user?.id); setAuth(value); setError('') }
@@ -50,8 +50,8 @@ export function AuthBoundary({ children }) {
   if (!auth && returning) return waiting
   const signIn = <>
     {error && <div className="banner error" role="alert">{error}</div>}
-    {!auth ? <p role="status">Connecting…</p> : auth.ready ? <><GoogleButton clientId={auth.clientId} onCredential={login} onError={setError} />{busy && <p role="status">Verifying your sign-in…</p>}</> : <div className="banner">Google sign-in is not set up yet. Workout data stays locked until it is.</div>}
-    {(error || (auth && !auth.ready)) && <button className="button quiet small" disabled={busy} onClick={load}>Retry connection</button>}
+    {!auth ? <p role="status">Connecting…</p> : auth.ready ? <><GoogleButton key={attempt} clientId={auth.clientId} onCredential={login} onError={setError} />{busy && <p role="status">Verifying your sign-in…</p>}</> : <div className="banner">Google sign-in is not set up yet. Workout data stays locked until it is.</div>}
+    {(error || (auth && !auth.ready)) && <button className="button quiet small" disabled={busy} onClick={() => { void load().then(() => setAttempt((count) => count + 1)) }}>Retry connection</button>}
   </>
   return <Suspense fallback={waiting}><Welcome signIn={signIn} /></Suspense>
 }

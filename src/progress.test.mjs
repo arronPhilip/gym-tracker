@@ -46,10 +46,10 @@ test('the change over a period is said in words', () => {
 test('a record beats every earlier set, and the first session only sets the start', () => {
   const [late, early, first] = lifts; const found = recordSets(lifts)
   assert.ok(!found.has(first.exercises[0].sets[0]))
-  assert.deepEqual(early.exercises[0].sets.map((item) => found.has(item)), [true, false, false])
+  assert.deepEqual(early.exercises[0].sets.map((item) => found.has(item)), [false, true, false])
   assert.ok(found.has(late.exercises[0].sets[0])); assert.equal(found.size, 2)
   const ramp = session('2026-10-01', { Squat: [set(60, 5), set(80, 5)], ' squat': [set(100, 1)] }); assert.equal(recordSets([ramp]).size, 0)
-  assert.equal(recordSets([session('2026-10-02', { Squat: [set(100, 9)] }), ramp]).size, 0)
+  assert.equal(recordSets([session('2026-10-02', { Squat: [set(100, 9)] }), ramp]).size, 1)
 })
 test('same-day sessions without a time are read in the server order, newest first', () => {
   const older = session('2026-10-02', { Squat: [set(60, 5)] }), newer = session('2026-10-02', { Squat: [set(70, 5)] })

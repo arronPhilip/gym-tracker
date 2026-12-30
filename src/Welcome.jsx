@@ -45,7 +45,7 @@ function Lifter({ name, label, floor, image }) {
       const fit = () => {
         const { clientWidth: width, clientHeight: height } = holder; if (!width || !height) return
         const sharp = Math.min(2, window.devicePixelRatio || 1); const scale = Math.min(1, Math.sqrt(MOST_PIXELS / (width * height)) / sharp)
-        made.resize(width * scale, height * scale); made.show(progressAt(phase.current))
+        made.resize(width * scale, height * scale); made.show(progressAt(phase.current, name))
       }
       observer = new ResizeObserver(fit); observer.observe(holder); fit(); setDrawn({ name, state: 'ready' })
     }).catch(() => { if (!stopped) setDrawn({ name, state: 'failed' }) })
@@ -61,7 +61,7 @@ function Lifter({ name, label, floor, image }) {
       phase.current = (phase.current + passed / repSeconds(name)) % 1
       // The view drifts a little to each side, so the figure reads as solid.
       const sway = 26 * Math.sin(time * 0.45); figure.current?.rotate(sway - swayed, 0); swayed = sway
-      figure.current?.show(progressAt(phase.current)); frame = requestAnimationFrame(step)
+      figure.current?.show(progressAt(phase.current, name)); frame = requestAnimationFrame(step)
     }
     frame = requestAnimationFrame(step)
     return () => cancelAnimationFrame(frame)
@@ -205,7 +205,7 @@ export default function Welcome({ signIn }) {
       <section className="opening room" aria-labelledby="opening">
         <header><Brand /><a href="/privacy">Privacy information</a></header>
         <h1 id="opening"><span>Log the set.</span> <span>See the muscles.</span></h1>
-        <div className="opening-door"><p>Torsa is a private workout log. Every set you complete colours the muscles it worked on a 3D body.</p><div className="sign-in" ref={door} tabIndex={-1} role="group" aria-label="Sign in">{signIn}</div></div>
+        <div className="opening-door"><p>Torsa is a private workout log. Every set you log from the library colours the muscles it worked on a 3D body.</p><div className="sign-in" ref={door} tabIndex={-1} role="group" aria-label="Sign in">{signIn}</div></div>
         <Lifter name="Deadlift" floor={1.3} image={still} label="3D mannequin doing a deadlift. The glutes, hamstrings and lower back are red because the lift works them most." />
       </section>
       <TryBody />

@@ -11,3 +11,7 @@ test('sets per muscle count completed sets in range, with half for helping muscl
   const set = (completed = true) => ({ completed }); const sessions = [{ date: '2026-12-28', exercises: [{ name: ' barbell bench press', sets: [set(), set(), set(false)] }, { name: 'Sled drag', sets: [set()] }] }, { date: '2026-12-01', exercises: [{ name: 'Squat', sets: [set()] }] }]
   const totals = muscleSets(sessions, '2026-12-24', '2026-12-30'); assert.equal(totals.chest, 2); assert.equal(totals.triceps, 1); assert.equal(totals.quads, 0); assert.equal(muscleSets(sessions).quads, 1)
 })
+test('common spellings share the muscles of their library exercise', () => {
+  for (const [typed, name] of [['Bench press', 'Barbell bench press'], ['Pull ups', 'Pull-up'], ['push-ups', 'Push-up'], ['Back  Squat', 'Squat'], ['Squats', 'Squat'], ['Lunges in the park', 'x']]) assert.deepEqual(muscles(typed), muscles(name), typed)
+  for (const name of ['Biceps', 'Press', 'constructor']) assert.deepEqual(muscles(name).main, [], name)
+})

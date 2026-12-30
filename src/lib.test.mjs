@@ -21,3 +21,8 @@ test('a new best set beats the earlier best on weight, then reps', async () => {
   const { newBest } = await import('./lib.js'); const set = (weight, reps, completed = true) => ({ weight, reps, completed }); const best = { weight: 100, reps: 5 }
   assert.equal(newBest([set(100, 5), set(110, 5, false)], best), null); assert.equal(newBest([set(100, 6)], best).reps, 6); assert.equal(newBest([set(102.5, 3), set(105, 1), set(100, 9)], best).weight, 105); assert.equal(newBest([set(50, 5)], undefined), null)
 })
+test('naming an exercise never replaces sets someone typed or ticked', async () => {
+  const { nameExercise, newExercise } = await import('./lib.js'); const last = [{ weight: 100, reps: 5 }]
+  const blank = newExercise(); const filled = nameExercise(blank, 'Squat', last); assert.equal(filled.id, blank.id); assert.equal(filled.sets[0].weight, 100)
+  for (const patch of [{ weight: 60 }, { reps: 8 }, { completed: true }]) { const touched = newExercise(); Object.assign(touched.sets[0], patch); assert.deepEqual(nameExercise(touched, 'Squat', last), { ...touched, name: 'Squat' }) }
+})

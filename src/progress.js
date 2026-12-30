@@ -1,4 +1,4 @@
-import { completedSets, formatDate, formatNumber, key, localDate, today, volume } from './lib.js'
+import { completedSets, formatDate, formatNumber, key, localDate, newBest, today, volume } from './lib.js'
 
 // Everything the Progress, History and Bodyweight screens calculate. A lift is matched by name the way records() does it.
 
@@ -65,20 +65,17 @@ export function describeChange(points, format = kilos, until = today()) {
 /** Sessions in the order they were done. The server lists a day's newest session first. */
 export const oldestFirst = (sessions) => [...sessions].reverse().sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || '').localeCompare(b.createdAt || ''))
 /**
- * The completed sets that were heavier than everything logged for that exercise before them.
+ * The set of each session that beat everything logged for its exercise before: heavier, or as heavy with more reps.
  * The session where an exercise first appears sets the starting point, so nothing in it counts.
  */
 export function recordSets(sessions) {
   const best = new Map(); const found = new Set()
-  for (const session of oldestFirst(sessions)) {
-    const known = new Set(best.keys())
-    for (const exercise of session.exercises) for (const set of exercise.sets) {
-      if (!set.completed) continue
-      const name = key(exercise.name); const previous = best.get(name) ?? -1
-      if (set.weight <= previous) continue
-      if (known.has(name)) found.add(set)
-      best.set(name, set.weight)
-    }
+  for (const session of oldestFirst(sessions)) for (const [name, exercises] of Map.groupBy(session.exercises, (exercise) => key(exercise.name))) {
+    const sets = exercises.flatMap((exercise) => exercise.sets); const earlier = best.get(name)
+    const top = newBest(sets, earlier ?? { weight: -1, reps: 0 })
+    if (!top) continue
+    if (earlier) found.add(top)
+    best.set(name, top)
   }
   return found
 }

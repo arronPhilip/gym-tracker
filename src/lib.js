@@ -55,7 +55,7 @@ export function records(sessions) {
 export function lastTime(sessions, name, exceptId) {
   let found = null
   for (const session of sessions) if (session._id !== exceptId && (!found || session.date > found.date)) {
-    const sets = session.exercises.filter((exercise) => key(exercise.name) === key(name)).flatMap((exercise) => exercise.sets.filter((set) => set.completed))
+    const sets = session.exercises.filter((exercise) => key(exercise.name) === key(name)).flatMap((exercise) => exercise.sets.filter((set) => set.completed && set.reps >= 1))
     if (sets.length) found = { date: session.date, sets: sets.slice(0, 30) }
   }
   return found
@@ -64,6 +64,11 @@ export function lastTime(sessions, name, exceptId) {
 export function newBest(sets, best) {
   if (!best) return null
   return sets.filter((set) => set.completed && (set.weight > best.weight || (set.weight === best.weight && set.reps > best.reps))).reduce((top, set) => !top || set.weight > top.weight || (set.weight === top.weight && set.reps > top.reps) ? set : top, null)
+}
+/** An exercise given a name from the library. It starts from last time's sets only while nothing has been typed or ticked in it. */
+export function nameExercise(exercise, name, last) {
+  const untouched = exercise.sets.every((set) => !set.completed && set.reps === 10 && set.weight === 0)
+  return untouched && last?.length ? { ...newExercise(name, last), id: exercise.id } : { ...exercise, name }
 }
 export function exerciseTrend(sessions, name) {
   const dates = new Map()

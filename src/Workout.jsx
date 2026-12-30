@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Icon } from './components'
-import { completedSets, formatDate, formatLoad, formatNumber, key, lastTime, newBest, newExercise, newSet, volume } from './lib'
+import { completedSets, formatDate, formatLoad, formatNumber, key, lastTime, nameExercise, newBest, newExercise, newSet, volume } from './lib'
 import { Load } from './Load'
 import { equipment, loadCaption } from './load'
 import { findExercise } from './exercises'
@@ -40,7 +40,7 @@ export function Field({ label, visible, value, step, big, onChange, ...limits })
   const move = (by) => onChange(Math.min(limits.max, Math.max(limits.min, Math.round(((Number(value) || 0) + by) * 100) / 100)))
   return <div className="field">
     {big && <button type="button" className="step" aria-label={`Lower ${label} by ${step}`} disabled={Number(value) <= limits.min} onClick={() => move(-step)}><Icon name="minus" /></button>}
-    <div><input aria-label={label} required type="number" inputMode={limits.inputStep === 1 ? 'numeric' : 'decimal'} min={limits.min} max={limits.max} step={limits.inputStep} value={value} onFocus={(e) => e.target.select()} onChange={(e) => onChange(parse(e.target.value))} /><span aria-hidden="true">{visible}</span></div>
+    <div><input aria-label={label} required type="number" inputMode={limits.inputStep === 1 ? 'numeric' : 'decimal'} min={limits.min} max={limits.max} step={limits.inputStep === 1 ? 1 : 'any'} value={value} onFocus={(e) => e.target.select()} onChange={(e) => onChange(parse(e.target.value))} /><span aria-hidden="true">{visible}</span></div>
     {big && <button type="button" className="step" aria-label={`Raise ${label} by ${step}`} disabled={Number(value) >= limits.max} onClick={() => move(step)}><Icon name="plus" /></button>}
   </div>
 }
@@ -57,7 +57,7 @@ export function WorkoutEditor({ value, onChange, onSave, routine = false, sessio
   const open = (exercise) => exercise?.sets.find((set) => !set.completed)
   const current = routine || value.editingId ? null : open(value.exercises.find((e) => e.id === activeId)) || open(value.exercises.find(open))
   function pick(name) {
-    update({ exercises: picking === 'new' ? [...value.exercises, newExercise(name, lastTime(sessions, name)?.sets)] : value.exercises.map((e) => e.id !== picking ? e : e.sets.some((set) => set.completed) ? { ...e, name } : { ...newExercise(name, lastTime(sessions, name)?.sets), id: e.id }) })
+    update({ exercises: picking === 'new' ? [...value.exercises, newExercise(name, lastTime(sessions, name)?.sets)] : value.exercises.map((e) => e.id === picking ? nameExercise(e, name, lastTime(sessions, name)?.sets) : e) })
     setPicking(null)
   }
   function moveUp(index) { const exercises = [...value.exercises]; exercises.splice(index - 1, 2, exercises[index], exercises[index - 1]); update({ exercises }) }

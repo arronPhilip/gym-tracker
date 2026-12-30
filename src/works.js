@@ -23,8 +23,14 @@ const WORKS = {
 export const BODY = ['upper traps', 'front shoulders', 'side shoulders', 'rear shoulders', 'upper chest', 'chest', 'mid back', 'lats', 'lower back', 'biceps', 'triceps', 'forearms', 'abs', 'obliques', 'front hips', 'side hips', 'glutes', 'quads', 'inner thighs', 'hamstrings', 'calves']
 const words = (text) => text.split(', ').filter(Boolean)
 const byName = new Map(Object.entries(WORKS).map(([name, [main, helping]]) => [name.toLowerCase(), { main: words(main), helping: words(helping) }]))
-/** The muscles an exercise works, as `{ main, helping }` lists of names. An exercise the library doesn't know has none. */
-export const muscles = (name = '') => byName.get(name.trim().toLowerCase()) || { main: [], helping: [] }
+// Common ways to write a library exercise. Only the muscles are shared: records still go by the exact name.
+const ALIASES = { 'bench press': 'barbell bench press', 'incline bench press': 'incline barbell bench press', bench: 'barbell bench press', 'back squat': 'squat', 'barbell squat': 'squat', 'barbell deadlift': 'deadlift', 'conventional deadlift': 'deadlift', rdl: 'romanian deadlift', 'military press': 'overhead press', 'shoulder press': 'overhead press', 'barbell overhead press': 'overhead press', 'dumbbell curl': 'biceps curl', 'bicep curl': 'biceps curl', 'dumbbell biceps curl': 'biceps curl', 'bent-over row': 'barbell row', 'bent over row': 'barbell row', 'tricep pushdown': 'triceps pushdown', 'dumbbell lateral raise': 'lateral raise', 'lat pull-down': 'lat pulldown', 'lat pull down': 'lat pulldown', 'pull up': 'pull-up', pullup: 'pull-up', 'chin up': 'chin-up', chinup: 'chin-up', 'push up': 'push-up', pushup: 'push-up' }
+/** The muscles an exercise works, as `{ main, helping }` lists of names. A name the app doesn't know has none. */
+export function muscles(name = '') {
+  const plain = name.trim().toLowerCase().replace(/\s+/g, ' '); const single = plain.replace(/(?<=[^s])s$/, '')
+  for (const text of [plain, single]) { const found = byName.get(text) || byName.get(ALIASES[text]); if (found) return found }
+  return { main: [], helping: [] }
+}
 /** Completed sets per muscle in sessions from `from` to `to`, both included. A main muscle counts a whole set and a helping one half. */
 export function muscleSets(sessions, from = '', to = '9999') {
   const totals = Object.fromEntries(BODY.map((muscle) => [muscle, 0]))

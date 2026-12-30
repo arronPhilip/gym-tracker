@@ -121,7 +121,7 @@ function PlateDemo({ plates, setPlates }) {
     <div className="platform"><Load plates={plates} labels /></div>
     <div className="plate-controls">
       <p aria-live="polite"><strong>{weigh(plates)} kg</strong><span>{plates.length ? `${describePlates(plates)} per side on a ${BAR_KG} kg bar` : `Empty ${BAR_KG} kg bar`}</span></p>
-      <div className="plate-buttons">{PLATES.map((plate) => <button type="button" key={plate} style={{ '--plate': `var(--plate-${String(plate).replace('.', '-')})` }} className={plate === 15 || plate === 5 || plate === 1.25 ? 'on-light' : ''} disabled={plates.length >= MAX_PLATES} aria-label={`Add a ${plate} kg plate to each side`} onClick={() => setPlates([...plates, plate].sort((a, b) => b - a))}>{plate}</button>)}</div>
+      <div className="plate-buttons">{PLATES.map((plate) => <button type="button" key={plate} style={{ '--plate': `var(--plate-${String(plate).replace('.', '-')})` }} className={plate === 15 || plate === 10 || plate === 5 || plate === 1.25 ? 'on-light' : ''} disabled={plates.length >= MAX_PLATES} aria-label={`Add a ${plate} kg plate to each side`} onClick={() => setPlates([...plates, plate].sort((a, b) => b - a))}>{plate}</button>)}</div>
       <button type="button" className="button quiet" disabled={!plates.length} onClick={() => setPlates([])}><Icon name="close" size={16} /> Clear the bar</button>
     </div>
   </section>

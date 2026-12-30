@@ -1,11 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { findExercise, LIBRARY } from '../exercises.js'
-import { BONES, isLoop, MANNEQUIN_NAMES, progressAt, solve } from './poses.js'
+import { BONES, isLoop, MANNEQUIN_NAMES, progressAt, repSeconds, solve } from './poses.js'
 
 const distance = (a, b) => Math.hypot(...a.map((value, index) => value - b[index]))
-// Loops do more in one repetition and take longer, so they are looked at in smaller steps
-const stepsFor = (name) => { const count = isLoop(name) ? 60 : 20; return Array.from({ length: count + 1 }, (_, index) => index / count) }
+// Longer repetitions have quick parts, such as a jump, so they are looked at in smaller steps
+const stepsFor = (name) => { const count = repSeconds(name) > 3.6 ? 120 : 20; return Array.from({ length: count + 1 }, (_, index) => index / count) }
 for (const name of MANNEQUIN_NAMES) test(`${name}: the mannequin can hold every position`, () => {
   assert.ok(findExercise(name), 'is in the exercise library')
   let previous
@@ -21,3 +21,10 @@ for (const name of MANNEQUIN_NAMES) test(`${name}: the mannequin can hold every 
   }
 })
 test('a repetition starts and ends in the same place', () => { assert.equal(progressAt(0), 0); assert.equal(progressAt(0.5), 1); assert.ok(progressAt(0.9999) < 0.001) })
+test('a loop ends exactly where it began', () => {
+  for (const name of MANNEQUIN_NAMES.filter(isLoop)) { assert.equal(progressAt(0.3, name), 0.3); const start = solve(name, 0), end = solve(name, 1); start.sides.forEach((limb, index) => { for (const joint of ['hip', 'knee', 'ankle', 'shoulder', 'elbow', 'hand']) assert.ok(distance(limb[joint], end.sides[index][joint]) < 1e-6, `${name}: ${joint}`) }) }
+})
+test('moving parts of a machine never come or go during a repetition', () => {
+  for (const name of MANNEQUIN_NAMES) { const kinds = (k) => (solve(name, k).props || []).map(({ type }) => type).join(); for (const k of [0.3, 0.7, 1]) assert.equal(kinds(k), kinds(0), name) }
+})
+test('every exercise in the library has a mannequin', () => { assert.deepEqual(LIBRARY.map((exercise) => exercise.name).filter((name) => !MANNEQUIN_NAMES.includes(name)), []) })

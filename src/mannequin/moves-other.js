@@ -25,6 +25,8 @@ function snatched(k, low, lean) {
   const { foot, ...pose } = through(k, withFeet([...wide(pulls([0, 0.2, 0.28, 0.32, 0.35])), [0.42, held({ hip: [-0.03, 0.93], lean: -3, hands: [0.125, 1.1, 0.52], elbow: [-0.2, 0.5, 1] })], down(0.475, 0.2, [0.15, mix(1.3, top, 0.2)], [-0.42, 0.1, 1]), down(0.53, 0.42, [0.15, mix(1.4, top, 0.45)], [-0.22, -0.35, 1]), down(0.595, 0.72, [0.12, mix(1.48, top, 0.7)], [0.2, -0.5, 0.9]), [0.68, caught], [0.735, caught], [0.86, wideUp(0.5, low, lean)], [1, wideUp(0, low, lean)]], (time) => mix([-0.05, 0.14], [-0.02, 0.19], gently(0.43, 0.6, time))))
   return { ...STAND, ...pose, feet: [foot[0], GROUND, foot[1]], knee: [1, 0, mix(0.15, 0.45, gently(0.42, 0.64, k))], turnout: mix(4, 14, gently(0.42, 0.56, k)), view: 0.8, frame: [[0, 2.0]] }
 }
+/** Standing with the bar in the hands `wide` metres to the side, then down to just above the knees and up again past the thighs, at five given times. */
+const hanging = (times, wide = 0.27) => [[[-0.02, 0.922], 0, 0.105], [[-0.21, 0.855], 40, 0.083], [[-0.2, 0.86], 37, 0.083], [[-0.105, 0.9], 16, 0.088], [[-0.055, 0.915], 6, 0.096]].map(([hip, lean, at], n) => { const body = { hip, lean }; const [x, y, z] = hang(body, at, wide); return [times[n], held({ ...body, hands: [x, y + 0.012, z], elbow: [-0.6, 0.1, 0.8] })] })
 const standing = (extra) => ({ ...STAND, ...extra, view: 0.75 })
 
 /** Two hands on the sides of a ball `r` wide, with the fingers pointing `aim` degrees as in `turn`. */
@@ -35,7 +37,7 @@ const ballAt = (at, r, tone = 'rubber', tilt = 0) => ({ type: 'ball', at, r, ton
 
 const POWER = {
   Clean: (k) => { const { foot, ...pose } = through(k, withFeet([...pulls([0, 0.19, 0.265, 0.305, 0.34]), ...turnedOver([0.425, 0.53, 0.71], DEEP), [0.755, racked(DEEP)], [0.87, racked({ hip: [-0.13, 0.72], lean: 10 })], [1, RACK]], (time) => mix([-0.05, 0.14], [0, 0.18], gently(0.43, 0.6, time)))); return standing({ ...pose, feet: [foot[0], GROUND, foot[1]], knee: [1, 0, mix(0.15, 0.4, gently(0.42, 0.64, k))], frame: [[0, 1.85]] }) },
-  'Hang clean': (k) => { const bar = (hip, lean, at) => { const body = { hip, lean }; const [x, y, z] = hang(body, at, 0.27); return held({ ...body, hands: [x, y + 0.012, z], elbow: [-0.6, 0.1, 0.8] }) }; const pose = through(k, [[0, bar([-0.02, 0.922], 0, 0.105)], [0.26, bar([-0.21, 0.855], 40, 0.083)], [0.32, bar([-0.2, 0.86], 37, 0.083)], [0.42, bar([-0.105, 0.9], 16, 0.088)], [0.47, bar([-0.055, 0.915], 6, 0.096)], ...turnedOver([0.555, 0.67, 0.89], { hip: [-0.11, 0.79], lean: 5 }), [1, RACK]]); return standing({ ...pose, feet: [-0.05, GROUND, 0.14], frame: [[0, 1.85]] }) },
+  'Hang clean': (k) => { const { foot, ...pose } = through(k, withFeet([...hanging([0, 0.2, 0.25, 0.33, 0.375]), ...turnedOver([0.45, 0.545, 0.715], DEEP), [0.76, racked(DEEP)], [0.87, racked({ hip: [-0.13, 0.72], lean: 10 })], [1, RACK]], (time) => mix([-0.05, 0.14], [0, 0.18], gently(0.45, 0.62, time)))); return standing({ ...pose, feet: [foot[0], GROUND, foot[1]], knee: [1, 0, mix(0.15, 0.4, gently(0.44, 0.66, k))], frame: [[0, 1.85]] }) },
   'Clean and jerk': (k) => {
     const low = { hip: [-0.02, 0.745], lean: 0 }; const jerk = jerked(0.625, 0.88, low, held({ ...low, bend: 0, hands: [torso(low).shoulder[0] + 0.01, torso(low).shoulder[1] + 0.59, 0.27], elbow: [0.5, -1, 0.2] }))
     const pose = through(k, [...pulls([0, 0.11, 0.155, 0.18, 0.2]), ...turnedOver([0.25, 0.31, 0.415], DEEP), [0.44, racked(DEEP)], [0.53, RACK], ...jerk, [1, LOCKED]].map(([time, { bend = 0, ...body }]) => [time, { ...body, bend }])); return standing({ ...pose, ...splitFeet(gently(0.732, 0.795, k) - gently(0.88, 0.945, k), gently(0.732, 0.795, k) - gently(0.93, 0.998, k), 0.16), frame: [[0, 2.18]] })
@@ -199,4 +201,4 @@ const STRETCH = {
   },
 }
 export const OTHER = { ...POWER, ...CARRY, ...CARDIO, ...STRETCH }
-export { TAU, RACK, pressed, wideUp, snatched, palms, ballAt, walker, pumping, pedalling, crank, folded, ONTO_WALL, loose }
+export { TAU, RACK, RUN, hanging, withFeet, standing, pressed, wideUp, snatched, palms, ballAt, walker, pumping, pedalling, crank, folded, ONTO_WALL, loose }

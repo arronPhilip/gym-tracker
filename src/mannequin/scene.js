@@ -8,6 +8,8 @@ import { muscles } from '../works.js'
 
 const UP = new Vector3(0, 1, 0); const SIDE = new Vector3(0, 0, 1)
 const v = (point) => new Vector3(point[0], point[1], point[2] || 0)
+/** Half of a curl bar with bends: how far out each point is, and how far above the middle of the grip. */
+const EZ_BAR = [[0, 0.02], [0.05, 0.02], [0.145, -0.033], [0.27, 0.033], [0.75, 0.033]]
 const PLATE = { 25: ['#d02a2f', 0.225, 0.05], 20: ['#2360c4', 0.225, 0.045] }
 
 /** A limb turned from a profile of [height 0-1, radius] pairs. */
@@ -101,8 +103,10 @@ export function buildFigure(name = '', { floor: platform = 2.1, head: worn, limb
   const rod = (radius, length, surface, parent) => { const mesh = make(new CylinderGeometry(radius, radius, length, 28), surface, parent); mesh.rotation.x = Math.PI / 2; return mesh }
   const first = solve(name, 0); const held = new Group(); world.add(held)
   if (first.bar) {
-    rod(0.014, 1.5, steel, held); const heavy = /squat|deadlift|rack pull|thrust|good morning|calf|shrug/i.test(name) && !/front|overhead|thruster/i.test(name)
-    const plates = platesPerSide(/curl|skull|upright/i.test(name) ? 0 : heavy ? 110 : 60).plates.filter((plate) => PLATE[plate])
+    if (first.ez) for (const side of [1, -1]) EZ_BAR.slice(1).forEach(([out, off], index) => { const from = new Vector3(0, EZ_BAR[index][1], EZ_BAR[index][0] * side), to = new Vector3(0, off, out * side); const part = make(new CylinderGeometry(0.014, 0.014, from.distanceTo(to), 20), steel, held); part.position.copy(from).lerp(to, 0.5); part.quaternion.setFromUnitVectors(UP, to.clone().sub(from).normalize()) })
+    else rod(0.014, 1.5, steel, held)
+    const heavy = /squat|deadlift|rack pull|thrust|good morning|calf|shrug/i.test(name) && !/front|overhead|thruster/i.test(name)
+    const plates = platesPerSide(/curl|skull|upright|triceps/i.test(name) ? 0 : heavy ? 110 : 60).plates.filter((plate) => PLATE[plate])
     for (const side of [1, -1]) { rod(0.025, 0.36, steel, held).position.z = side * 0.88; let z = 0.7; for (const plate of plates) { const [color, radius, width] = PLATE[plate]; const disc = rod(radius, width, material(color, 0.55), held); disc.position.z = side * (z + width / 2); rod(0.07, width + 0.008, steel, held).position.z = side * (z + width / 2); z += width + 0.006 } if (!plates.length) for (const [radius, width] of [[0.13, 0.034]]) rod(radius, width, material('#1f9353', 0.55), held).position.z = side * (z + width / 2) }
   }
   if (first.handle) { const wide = first.handle[2]; rod(0.014, wide * 2, steel, held) }
@@ -165,9 +169,10 @@ export function buildFigure(name = '', { floor: platform = 2.1, head: worn, limb
       if (now.kettle) { const own = index ? now.left?.hung || now.hung : now.hung; line.set(...(own || [0, -1, 0])); if (index) line.z *= -1; line.addScaledVector(hand.thumb, -line.dot(hand.thumb)).normalize().negate(); bells[index].quaternion.setFromRotationMatrix(basis.makeBasis(point.crossVectors(line, hand.thumb), line, hand.thumb)); if (now.bell && !index) bells[0].position.set(...now.bell) }
     })
     if (now.bar || now.handle) held.position.set(...(now.bar || now.handle).slice(0, 2), 0)
+    if (now.ez) held.rotation.z = (now.ez.turn - 90 * now.ez.way) * Math.PI / 180 // it lies across the forearms
     if (now.single || now.kettlebell) { held.position.set(now.hands[0], now.hands[1], 0); if (now.single) { // its upper end is between the palms
       const tilt = (now.tilt || 0) * Math.PI / 180; const { along } = gripOf(name, now, 0); held.rotation.set(Math.PI / 2, 0, tilt, 'ZYX'); const [ahead, higher] = now.sits || [0.1, 0]; held.position.x += along[0] * ahead + Math.sin(tilt) * (0.1 - higher); held.position.y += along[1] * ahead - Math.cos(tilt) * (0.1 - higher)
-    } else { const { elbow, hand } = now.sides[0]; held.rotation.z = Math.atan2(hand[0] - elbow[0], -(hand[1] - elbow[1])) } }
+    } else { const { elbow, hand } = now.sides[0]; const [ahead, down] = now.hung || [hand[0] - elbow[0], hand[1] - elbow[1]]; held.rotation.z = Math.atan2(ahead, -down) } }
     cables.forEach((cable, index) => { const from = now.rope ? new Vector3(0, 0, 0.085 * pulled).applyQuaternion(ropes[index].quaternion).add(ropes[index].position) : new Vector3(held.position.x, held.position.y, 0); const to = v(now.cable); cable.scale.y = from.distanceTo(to); line.subVectors(to, from); cable.position.copy(from).addScaledVector(line, 0.5); cable.quaternion.setFromUnitVectors(UP, line.normalize()) })
     followers.forEach((follow) => follow(now)); flex(now)
     return now

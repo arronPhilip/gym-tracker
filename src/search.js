@@ -72,15 +72,15 @@ function nearest(typed) {
   for (const word of VOCABULARY) {
     if (word.length < 3 || /[\d ]/.test(word)) continue
     let off = distance(typed, word, most)
-    if (off === Infinity) { if (typed.length > 4 && word.length > 4 && sound(typed).length > 2 && sound(typed) === sound(word)) off = most; else continue }
+    if (off > most) { if (typed.length > 4 && word.length > 4 && sound(typed).length > 2 && sound(typed) === sound(word)) off = most; else continue }
     const cost = off + (typed[0] === word[0] ? 0 : 0.6) - Math.min(0.4, KNOWN.get(word) / 500)
     if (cost < least) { least = cost; best = word }
   }
   return best
 }
-/** One typed word as the library would write it: `words` to look for, and whether that was a guess. */
-function understood(typed) {
-  if (Object.hasOwn(MEANS, typed)) return { words: MEANS[typed].split(' ') }
+/** One typed word as the library would write it: `words` to look for, and whether that was a guess. In a name every word means itself: a butt kick isn't for the glutes. */
+function understood(typed, inName) {
+  if (!inName && Object.hasOwn(MEANS, typed)) return { words: MEANS[typed].split(' ') }
   if (isKnown(typed)) return { words: [typed] }
   for (const [end, other] of [['ies', 'y'], ['es', ''], ['s', '']]) if (typed.length > end.length + 1 && typed.endsWith(end)) { const single = typed.slice(0, -end.length) + other; if (Object.hasOwn(MEANS, single)) return { words: MEANS[single].split(' ') }; if (isKnown(single)) return { words: [single] } }
   for (let at = 3; at <= typed.length - 2; at++) { const [a, b] = [typed.slice(0, at), typed.slice(at)]; if (KNOWN.has(a) && KNOWN.has(b)) return { words: [a, b] } }
@@ -95,14 +95,14 @@ function asPhrases(words) {
 }
 /** What somebody typed, put into words of the library. `corrected` is the search in the right spelling, or nothing when it was fine. */
 export function understand(query) {
-  const typed = split(query); const meant = startsName(typed) ? typed : typed.filter((word) => !FILLER.has(word)); const kept = asPhrases(meant.length ? meant : typed); const said = []; let guessed = false
+  const typed = split(query); const meant = startsName(typed) ? typed : typed.filter((word) => !FILLER.has(word)); const kept = asPhrases(meant.length ? meant : typed); const said = [], inName = typed.length > 1 && startsName(typed); let guessed = false
   for (let n = 0; n < kept.length; n++) {
     const joined = kept[n] + (kept[n + 1] || ''); const next = kept[n + 1]
     if (kept[n].includes(' ')) { said.push(kept[n]); continue }
-    if (said.length && PHRASE.has(`${said.at(-1)} ${kept[n]}`)) { said.push(PHRASE.get(`${said.pop()} ${kept[n]}`)); continue }
+    if (!inName && said.length && PHRASE.has(`${said.at(-1)} ${kept[n]}`)) { said.push(PHRASE.get(`${said.pop()} ${kept[n]}`)); continue }
     // "Dumb bell" and "pull down" are one word here
     if (next && KNOWN.has(joined) && !(KNOWN.has(kept[n]) && KNOWN.has(next))) { said.push(joined); n++; continue }
-    const { words, guessed: guess } = understood(kept[n]); said.push(...words); guessed ||= Boolean(guess)
+    const { words, guessed: guess } = understood(kept[n], inName); said.push(...words); guessed ||= Boolean(guess)
   }
   return { words: asPhrases(said), corrected: guessed ? said.join(' ') : '' }
 }

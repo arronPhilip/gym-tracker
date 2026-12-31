@@ -6,8 +6,13 @@ import { MACHINES } from './moves-machines.js'
 import { WEIGHTS } from './moves-weights.js'
 import { BODY_MOVES } from './moves-body.js'
 import { OTHER } from './moves-other.js'
+import { UPPER } from './moves-upper.js'
+import { ARMS } from './moves-arms.js'
+import { LEGS } from './moves-legs.js'
+import { CORE } from './moves-core.js'
+import { REST } from './moves-rest.js'
 
-const MOVES = { ...MAIN, ...MORE, ...MACHINES, ...WEIGHTS, ...BODY_MOVES, ...OTHER }
+const MOVES = { ...MAIN, ...MORE, ...MACHINES, ...WEIGHTS, ...BODY_MOVES, ...OTHER, ...UPPER, ...ARMS, ...LEGS, ...CORE, ...REST }
 const wave = (seconds, period, start = 0) => Math.sin(seconds / period * Math.PI * 2 + start)
 /** Holds one side for a while, then moves over to the other, from -1 to 1. */
 const shifting = (seconds, period, start, hold) => Math.tanh(hold * wave(seconds, period, start))
@@ -30,18 +35,18 @@ function standing({ seconds = 0 } = {}) {
   return { ...pose, ...arm(0), left: { ...pose.left, ...arm(1) } }
 }
 
-const ALTERNATE = new Set(['Mountain climber', 'Flutter kick'])
+const ALTERNATE = new Set(['Mountain climber', 'Cross-body mountain climber', 'Flutter kick'])
 /** These swing back and forth without stopping at either end. */
-const SWINGING = new Set([...ALTERNATE, 'Bicycle crunch', 'Russian twist', 'Kettlebell swing', 'Landmine rotation', 'Windshield wiper', 'Heel tap'])
+const SWINGING = new Set([...ALTERNATE, 'Bicycle crunch', 'Russian twist', 'Weighted Russian twist', 'Hollow rock', 'Leg swing', 'Single-arm kettlebell swing', 'American kettlebell swing', 'Hanging windshield wiper', 'Kettlebell swing', 'Landmine rotation', 'Windshield wiper', 'Heel tap'])
 /** Movements that don't come back the way they went, or take longer than one lift, with their seconds. Loops run round from 0 to 1 and end where they began. */
 const LOOPS = {
-  'Walking lunge': 5, Burpee: 6, 'Box jump': 5.4, 'Gorilla row': 5.6, 'Kettlebell halo': 5, 'Zottman curl': 5, 'Cross-body hammer curl': 5.6, 'Clap push-up': 2.8, 'Hand-release push-up': 4.6, 'Spiderman push-up': 6.4, 'Cossack squat': 6.4, 'Jumping lunge': 3.2, 'Plank jack': 1.7, 'Up-down plank': 6.4, 'Crab walk': 1.9,
+  'Walking lunge': 5, 'Bodyweight walking lunge': 5, 'Dumbbell jump squat': 3.2, 'Pogo jump': 0.62, 'Monster walk': 2, 'Glute bridge march': 5.6, 'Scissor kick': 2.4, "Devil's press": 7.4, 'Squat thrust': 3.6, 'Butt kick': 0.86, 'Shadow boxing': 2.6, 'Step jack': 2.2, 'Front rack carry': 2, 'Yoke carry': 1.9, 'Outdoor run': 0.84, 'Outdoor walk': 1.2, 'Recumbent bike': 1.1, 'Punching bag': 2.6, 'Double under': 0.8, 'Arm circle': 2.4, 'Plank pull-through': 7, 'Stir the pot': 3.4, Burpee: 6, 'T push-up': 9, 'Hindu push-up': 4.8, 'Archer pull-up': 6.4, 'Box jump': 5.4, 'Gorilla row': 5.6, 'Kettlebell halo': 5, 'Zottman curl': 5, 'Alternating dumbbell curl': 5.6, 'Cross-body hammer curl': 5.6, 'Clap push-up': 2.8, 'Hand-release push-up': 4.6, 'Spiderman push-up': 6.4, 'Cossack squat': 6.4, 'Jumping lunge': 3.2, 'Plank jack': 1.7, 'Up-down plank': 6.4, 'Crab walk': 1.9,
   'Medicine ball slam': 3, 'Wall ball': 3.2, 'Medicine ball chest pass': 2.6, 'Rotational ball throw': 3, 'Tyre flip': 7, 'Tuck jump': 3.2, 'Broad jump': 4, 'Depth jump': 6.5, 'Suitcase carry': 2, 'Overhead carry': 2, 'Sandbag carry': 2, 'Battle ropes': 0.9, 'Sled push': 1.5, 'Backward sled drag': 1.6,
   'Treadmill run': 0.82, 'Incline treadmill walk': 1.4, 'Exercise bike': 1.1, 'Air bike': 1.2, 'Elliptical trainer': 1.6, 'Stair climber': 2.2, 'Jump rope': 0.7,
   'Archer push-up': 5.6, 'Renegade row': 5.6, 'Jump squat': 3.2, 'Banded lateral walk': 2, 'Bird dog': 7.5, 'Plank shoulder tap': 4.4,
   'Jumping jack': 1.7, 'High knees': 1.4, 'Bear crawl': 2.6, 'Skater jump': 3.6, "Farmer's carry": 2,
 }
-const SECONDS = { ...LOOPS, 'Bicycle crunch': 2.4, 'Russian twist': 2.4, 'Clean and press': 6.4, 'Push press': 4.4, 'Power clean': 6.2, 'Dumbbell snatch': 5.4, 'Dumbbell thruster': 4.2, 'Toes-to-bar': 4.6, 'Cuban press': 7, 'Barbell thruster': 4.4, 'Kettlebell clean and press': 5.6, 'Kettlebell snatch': 5, 'Kettlebell windmill': 5.4, 'Turkish get-up': 16, Clean: 8, 'Hang clean': 6, 'Clean and jerk': 13, Snatch: 8, 'Power snatch': 7, 'High pull': 5, 'Push jerk': 5, 'Split jerk': 7, 'Rowing machine': 3, 'Ski machine': 2.2, 'Cat-cow': 6, "World's greatest stretch": 9, 'Wrist roller': 8, 'Muscle-up': 6, 'Wall walk': 16, 'Hamstring walkout': 8, 'Windshield wiper': 4, 'Heel tap': 2.4, 'Shrimp squat': 4.4, 'Landmine rotation': 3.4, 'V-up': 4, Inchworm: 10.5 }
+const SECONDS = { ...LOOPS, 'Bicycle crunch': 2.4, 'Russian twist': 2.4, 'Weighted Russian twist': 2.6, 'Hollow rock': 2, 'Leg swing': 1.9, 'Standing side crunch': 4.4, 'Side plank rotation': 5, 'Hanging windshield wiper': 4.4, 'Clean and press': 6.4, 'Push press': 4.4, 'Dumbbell push press': 4.8, 'Power clean': 6.2, 'Dumbbell snatch': 5.4, 'Dumbbell thruster': 4.2, 'Toes-to-bar': 4.6, 'Cuban press': 7, 'Barbell thruster': 4.4, 'Kettlebell clean and press': 5.6, 'Kettlebell snatch': 5, 'Kettlebell windmill': 5.4, 'Turkish get-up': 16, Clean: 8, 'Hang clean': 7, 'Hang power clean': 6, 'Hang snatch': 7.8, 'Clean pull': 4.6, 'Log press': 4, 'Atlas stone lift': 7, 'Kettlebell clean': 4, 'Dumbbell clean and press': 6.4, 'Kettlebell thruster': 4.2, 'Thread the needle': 5, 'Open book': 6, 'Clean and jerk': 13, Snatch: 8, 'Power snatch': 7, 'High pull': 5, 'Push jerk': 5, 'Split jerk': 7, 'Rowing machine': 3, 'Ski machine': 2.2, 'Cat-cow': 6, "World's greatest stretch": 9, 'Wrist roller': 8, 'Muscle-up': 6, 'Wall walk': 16, 'Hamstring walkout': 8, 'Windshield wiper': 4, 'Heel tap': 2.4, 'Shrimp squat': 4.4, 'Landmine rotation': 3.4, 'V-up': 4, Inchworm: 10.5 }
 export const isLoop = (name) => Object.hasOwn(LOOPS, name)
 
 export { bendJoint }
@@ -81,8 +86,8 @@ function enliven(name, pose, { seconds, speed, push, breath }) {
   const move = (turn, keys) => { for (const key of keys) next[key] = turn(next[key]); if (next.left) { next.left = { ...next.left }; for (const key of keys) if (next.left[key]) next.left[key] = turn(next.left[key]) } }
   const hanging = props.some(({ type }) => type === 'rig')
   if (hanging) { const swing = 1.1 * wave(seconds, 2.9) + 1.3 * push; move(leaned(pose.hands, swing), ['hip', 'feet']); next.lean += swing }
-  const upright = gently(0.2, 0.6, pose.hip[1] - pose.feet[1]) * (1 - reclined) // less sway the deeper the squat, and none when seated or lying
-  if (!hanging && !own && !flat && pose.feet[1] < 0.15 && upright > 0 && props.every(({ type }) => type === 'bench' || type === 'tower')) {
+  const upright = gently(0.2, 0.6, pose.hip[1] - pose.feet[1]) * (1 - reclined) * gently(0.28, 0.15, pose.feet[1]) // less sway the deeper the squat, and none when seated, lying or with a foot in the air
+  if (!hanging && !own && !flat && upright > 0 && props.every(({ type }) => type === 'bench' || type === 'tower')) {
     const free = !pose.cable && !pose.handle; const held = free ? ['hands', 'bar'] : []
     if (!pose.left) { const sway = upright * ((free ? 0.4 : 0.15) * (wave(seconds, 4.9) + 0.6 * wave(seconds, 2.9, 1)) - (free ? 0.6 : 0.2) * push); move(leaned(pose.feet, sway), ['hip', ...held]); next.lean += sway }
     const late = pose.bar ? 0 : -upright * (free ? 1.5 : 0.4) * speed; // a heavy bar never swings

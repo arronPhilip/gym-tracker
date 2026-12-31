@@ -19,6 +19,8 @@ export function gripOf(name, pose, index) {
   const limb = pose.sides[index], { side } = limb; const arm = unit(from(limb.elbow, limb.hand)); const own = { ...pose, ...(side < 0 ? pose.left : undefined) }; const flip = ([x, y, z = 0]) => [x, y, z * side]
   const across = [0, 0, isUnder(name) ? side : -side]
   const busy = !own.empty && !limb.flat
+  // A bar on the front of the shoulders lies on the fingers of an open hand. `rack` says how far the hand has let go of it.
+  if (own.rack > 0) return { thumb: across, rack: Number(own.rack), along: unit(from(limb.hand, [pose.bar[0] + 0.035, pose.bar[1] - 0.005, limb.hand[2]])) }
   if (own.thumb) return { thumb: flip(own.thumb) }
   if (own.dumbbells && busy) return { thumb: own.dumbbells === 'x' ? thumbOn([1, 0, 0], limb) : own.dumbbells === 'forearm' ? unit([-arm[1], arm[0], 0]) : across }
   if (busy && (pose.bar || pose.handle || pose.kettlebell || pose.props?.some(({ type }) => type === 'rig'))) return { thumb: across }

@@ -22,7 +22,11 @@ export const hang = (body, x, z = 0.24) => { const { shoulder } = torso(body); c
 /** A deadlift from the floor. The knees make way before the bar gets to them, then the hips come through, and the bar goes straight up along the legs. */
 export function pulled(k) { const { x, ...body } = through(k, [[0, { hip: [-0.36, 0.56], lean: 56, x: 0.09 }], [0.4, { hip: [-0.31, 0.79], lean: 52, x: 0.085 }], [0.7, { hip: [-0.17, 0.875], lean: 27, x: 0.072 }], [1, { hip: [-0.035, 0.92], lean: -1, x: 0.092 }]], false, false); return { body: { ...STAND, ...body, feet: [-0.05, BONES.ankle, 0.12] }, hands: hang(body, x, 0.27) } }
 /** The first part of a clean at five given times: off the floor as in a deadlift, then faster and faster past the thighs. */
-export const pulls = (times) => [[[-0.36, 0.56], 56, 0.09], [[-0.31, 0.79], 52, 0.085], [[-0.18, 0.87], 29, 0.08], [[-0.105, 0.9], 16, 0.085], [[-0.055, 0.915], 6, 0.095]].map(([hip, lean, at], n) => { const body = { hip, lean }; const [x, y, z] = hang(body, at, 0.27); return [times[n], { ...body, hands: [x, y + 0.012, z], elbow: [-0.6, 0.1, 0.8] }] })
+export const pulls = (times) => [[[-0.36, 0.56], 56, 0.09], [[-0.31, 0.79], 52, 0.085], [[-0.18, 0.87], 29, 0.08], [[-0.105, 0.9], 16, 0.085], [[-0.055, 0.915], 6, 0.095]].map(([hip, lean, at], n) => { const body = { hip, lean }; const [x, y, z] = hang(body, at, 0.27); return [times[n], { ...body, hands: [x, y + 0.012, z], bar: [x, y + 0.012], rack: 0, elbow: [-0.6, 0.1, 0.8] }] })
+/** A pose in which the hands are closed round the bar. */
+export const held = (pose) => ({ ...pose, bar: pose.hands.slice(0, 2), rack: 0 })
+/** A bar lying on the front of the shoulders, on the fingers of open hands, with the elbows high. */
+export const racked = (body) => ({ ...body, bar: near(body, 0.09, 0.07), hands: [...near(body, 0.115, 0.01), 0.3], elbow: [...toward(body, 1, 0.1, 0.4)], rack: 1 })
 /** A bar pushed from the shoulders to overhead. It goes up close to the face while the chest leans back out of its way, and then in over the head. */
 export const overhead = (k) => through(k, [[0, { hands: [0.135, 1.46, 0.27], bend: 0 }], [0.26, { hands: [0.135, 1.6, 0.27], bend: -6 }], [0.5, { hands: [0.115, 1.74, 0.27], bend: -5 }], [1, { hands: [0.02, 2.02, 0.27], bend: 0 }]], false, false)
 /** A hand turning about an elbow that stays put. 0 is straight down, 90 forward, 180 up. */
@@ -47,9 +51,22 @@ export const onBack = (body) => near(body, -0.108, 0.062)
 /** Runs ahead of k and settles at the end, so one part of the body can lead another. */
 export const lead = (k) => 1 - (1 - k) ** 1.4, trail = (k) => k ** 1.3
 export function squat(k, depth, lean, feet = [0, BONES.ankle, 0.17], knee = [1, 0, 0.35]) { return { ...STAND, hip: [mix(0, depth[0], lead(k)), mix(0.92, depth[1], k)], lean: mix(3, lean, lead(k)), feet, knee } }
+/** An arm with its elbow at a set place, so that it can't drift: the upper arm points `forward` degrees ahead of hanging down and `out` degrees away from the body, and the forearm turns about the elbow as in `turn`, with the hand `z` metres to the side. */
+export function bentArm(body, forward, out, degrees, z = 0.21, forearm = BONES.forearm) {
+  const { shoulder } = torso(body); const flat = BONES.upperArm * Math.cos(rad(out)); const upper = [flat * Math.sin(rad(forward)), -flat * Math.cos(rad(forward)), BONES.upperArm * Math.sin(rad(out))]
+  const long = Math.sqrt(forearm ** 2 - (z - BONES.shoulderHalf - upper[2]) ** 2); return { hands: [shoulder[0] + upper[0] + long * Math.sin(rad(degrees)), shoulder[1] + upper[1] - long * Math.cos(rad(degrees)), z], elbow: upper }
+}
+/** The way to the elbow that puts the forearm straight under what a hand pushes up. */
+export const under = (body, hands) => { const { shoulder } = torso(body); return [hands[0] - shoulder[0], hands[1] - BONES.forearm - shoulder[1], hands[2] - BONES.shoulderHalf] }
+/** Two dumbbells pushed up with the forearms upright. The upper arm goes from `low` to `high`, in degrees above level, and points `way` degrees from straight ahead to the side at both ends. */
+export function pushed(body, k, [low, high], [from, to], close = 14) {
+  const { shoulder } = torso(body); const up = rad(mix(low, high, k)), way = rad(mix(from, to, k)), lean = rad(close * k); const upper = [Math.cos(up) * Math.cos(way), Math.sin(up), Math.cos(up) * Math.sin(way)].map((value) => value * BONES.upperArm)
+  return { hands: [shoulder[0] + upper[0], shoulder[1] + upper[1] + BONES.forearm * Math.cos(lean), BONES.shoulderHalf + upper[2] - BONES.forearm * Math.sin(lean)], elbow: upper }
+}
 export function press(body, z, low, elbow, prop) { return (k) => { const { shoulder } = torso(body); const top = Math.sqrt(0.61 ** 2 - (z[0] - BONES.shoulderHalf) ** 2); return { ...body, hands: mix([shoulder[0] + 0.03, shoulder[1] + top, z[0]], [...near(body, ...low), z[1]], k), elbow, ...prop } } }
 export function fly(body, prop) { return (k) => { const { shoulder } = torso(body); const angle = rad(mix(4, 82, k)); return { ...body, hands: [shoulder[0] + 0.02, shoulder[1] + 0.57 * Math.cos(angle), BONES.shoulderHalf + 0.57 * Math.sin(angle)], elbow: [0.2, -1, 0.1], ...prop } } }
-export function curl(prop, z = 0.21, from = 14) { return (k) => { const swung = rad(10); const elbow = [0.29 * Math.sin(swung), STAND.hip[1] + 0.5 - 0.29 * Math.cos(swung)]; return { ...STAND, hands: turn(elbow, mix(from, 138, k), z), elbow: [-1, -0.3, 0], ...prop } } }
+/** A curl on the feet. The elbows stay by the ribs from start to end; only the forearms move. */
+export const curl = (prop, z = 0.21, from = 14) => (k) => ({ ...STAND, ...bentArm(STAND, mix(8, 12, k), 4, mix(from, 138, k), z), ...prop })
 /** Which way the thumb points when a forearm at some angle, as in `turn`, is rolled from palm inward (0) to palm up (90). */
 export const rolled = (angle, degrees) => [Math.cos(rad(angle)) * Math.cos(rad(degrees)), Math.sin(rad(angle)) * Math.cos(rad(degrees)), Math.sin(rad(degrees))]
 /** A smooth step from 0 at `from` to 1 at `to`. */

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { formatDate, formatNumber } from './lib'
+import { LARGE_MARK, MARK_BOX, SMALL_MARK } from './mark'
 const paths = {
   grid: <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>,
   dumbbell: <><path d="m6 6 12 12M5 3l-2 2 4 4 2-2m6 10 2-2 4 4-2 2M3 10l7-7m4 18 7-7" /></>,
@@ -26,7 +27,14 @@ const paths = {
   search: <><circle cx="10" cy="10" r="6" /><path d="m15 15 6 6" /></>,
 }
 export function Icon({ name, size = 20, ...props }) { return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{paths[name] || paths.dumbbell}</svg> }
-export function Brand({ onClick }) { return <a className="brand" href="/" onClick={onClick}><svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true"><path d="M10.4 2.4c0 1.3-.9 2-2.6 2.5C4.6 5.8 2.3 6.4 1.6 9.2L.7 13.4h5.1l1.1-1.6.9 3.8-.7 8h11.8l-.7-8 .9-3.8 1.1 1.6h5.1l-.9-4.2c-.7-2.8-3-3.4-6.2-4.3-1.7-.5-2.6-1.2-2.6-2.5z" fill="currentColor" /><path d="M12.3 7.6v4.1c0 1-.8 1.7-2.2 1.7-1.7 0-2.7-1-2.7-2.8 0-1.9 1.3-3 3-3zm1.4 0v4.1c0 1 .8 1.7 2.2 1.7 1.7 0 2.7-1 2.7-2.8 0-1.9-1.3-3-3-3z" fill="var(--plate-25)" /></svg>Torsa</a> }
+/** The logo and the name. `stacked` puts a larger logo above the name, for screens with little else on them. */
+export function Brand({ onClick, stacked = false }) {
+  const { body, stripes: [stripe, second], width } = stacked ? LARGE_MARK : SMALL_MARK
+  return <a className={stacked ? 'brand is-stacked' : 'brand'} href="/" onClick={onClick}>
+    <svg viewBox={MARK_BOX} aria-hidden="true" fill="none" strokeWidth={width}><path d={body} fill="currentColor" /><path className="brand-stripe" d={stripe} />{second && <path d={second} stroke="currentColor" />}</svg>
+    <span>Torsa</span>
+  </a>
+}
 export function Empty({ title, children, action }) { return <div className="empty"><h3>{title}</h3><p>{children}</p>{action}</div> }
 export function Modal({ title, children, onClose, wide = false }) {
   const ref = useRef(null); const titleId = useId()

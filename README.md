@@ -47,7 +47,7 @@ Then privately create `server/.env` from the example before starting.
 - Plate breakdown for barbell exercises, assuming a 20 kg bar and plates from 25 kg down to 1.25 kg. Dumbbell, machine and unrecognised exercises get a simple drawing with no plate advice, and exercises without a weight show their picture.
 - While logging: last time's sets for each exercise, a rest timer that can start by itself after each set (60, 90 or 120 seconds), a notice when a set beats your best, reordering, and a summary of the muscles worked after saving.
 - Training calendar in the history, repeating an earlier workout, and starter routines for the gym and for home to add and edit.
-- Can be added to a phone's home screen. It still needs an internet connection.
+- Can be added to a phone's home screen. It still needs an internet connection. The logo is drawn in `src/mark.js`, and `npm run icons` makes the browser tab and phone icons from it.
 - Searchable session history, detailed set breakdown, editing, and confirmed deletion.
 - Charts of the heaviest set, estimated one-rep max or volume over 3 months, a year or all time, heaviest-set personal records and approximate Epley one-rep-max estimates.
 - Bodyweight entry, date selection, edit/delete, chart and history.

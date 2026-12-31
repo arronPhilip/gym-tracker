@@ -110,7 +110,7 @@ function TrainingApp({ user, onSignOut }) {
   const discardDraft = () => setConfirm({ title: 'Discard workout draft?', message: 'Only the unfinished draft will be removed. Your saved workouts are not affected.', button: 'Discard draft', danger: true, action: () => { setDraft(null); setRest(null) } })
   const discardRoutine = () => setConfirm({ title: 'Discard routine changes?', message: 'Unsaved changes to this routine will be lost.', button: 'Discard changes', danger: true, action: () => setRoutineDraft(null) })
   const editing = (page === 'workout' && draft) || (page === 'routines' && routineDraft)
-  if (draftLoading) return <main className="splash"><Brand /><p role="status">Unlocking your private draft…</p></main>
+  if (draftLoading) return <main className="splash"><Brand stacked /><p role="status">Unlocking your private draft…</p></main>
   return <div className="app">
     <aside className="rail">
       <Brand onClick={(e) => { e.preventDefault(); setPage('overview') }} />

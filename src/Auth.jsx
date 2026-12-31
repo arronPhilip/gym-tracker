@@ -4,7 +4,7 @@ import { request, setCsrfToken, setAccountId } from './lib'
 
 // Signed-in people never download the welcome page. If it can't be downloaded, signing in still works.
 const Welcome = lazy(() => import('./Welcome').catch(() => ({ default: PlainWelcome })))
-function PlainWelcome({ signIn }) { return <main className="splash"><Brand /><h1>Log the set. See the muscles.</h1><div>{signIn}</div><a href="/privacy">Privacy information</a></main> }
+function PlainWelcome({ signIn }) { return <main className="splash"><Brand stacked /><h1>Log the set. See the muscles.</h1><div>{signIn}</div><a href="/privacy">Privacy information</a></main> }
 /** This browser has signed in or out before, so its owner is probably signed in now. */
 function signedInBefore() { try { return localStorage.getItem('gymtrack.auth.change') !== null } catch { return false } }
 
@@ -46,7 +46,7 @@ export function AuthBoundary({ children }) {
   async function logout() { await request('auth/logout', { method: 'POST', body: '{}' }); setCsrfToken(''); setAccountId(''); setAuth(previous => ({ ...previous, user: null })); try { localStorage.setItem('gymtrack.auth.change', crypto.randomUUID()) } catch { /* Optional cross-tab broadcast. */ } await load() }
   if (window.location.pathname === '/privacy') return <PrivacyPage />
   if (auth?.user) return children(auth.user, logout)
-  const waiting = <main className="splash"><Brand /><p role="status">Connecting…</p></main>
+  const waiting = <main className="splash"><Brand stacked /><p role="status">Connecting…</p></main>
   if (!auth && returning) return waiting
   const signIn = <>
     {error && <div className="banner error" role="alert">{error}</div>}

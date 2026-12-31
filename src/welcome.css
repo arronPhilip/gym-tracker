@@ -7,7 +7,7 @@
 .welcome .brand { min-height: 44px; }
 .welcome a:not(.brand) { display: inline-flex; align-items: center; min-height: 44px; }
 /* The dark room the body is always shown in, the same in both themes. */
-.room { --ground: #15191c; --surface: #1f2529; --field: #101315; --floor: #2b3237; --ink: #eef1f2; --muted: #b3bcc1; --line: #32393d; --edge: #7c878d; --action: #eef1f2; --on-action: #14171a; --alert: #ff8f8b; background: #15191c; color: #eef1f2; }
+.room { --logo-red: #e0353a; --ground: #15191c; --surface: #1f2529; --field: #101315; --floor: #2b3237; --ink: #eef1f2; --muted: #b3bcc1; --line: #32393d; --edge: #7c878d; --action: #eef1f2; --on-action: #14171a; --alert: #ff8f8b; background: #15191c; color: #eef1f2; }
 .room :focus-visible { outline-color: #8db4ff; }
 
 /* The moving mannequin */

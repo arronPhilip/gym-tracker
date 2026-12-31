@@ -19,6 +19,7 @@
   --alert: light-dark(#ad1c21, #ff8f8b);
   --plate-25: #d02a2f; --plate-20: #2360c4; --plate-15: #f2b600; --plate-10: #1f9353;
   --plate-5: #eceeec; --plate-2-5: #353b3f; --plate-1-25: #aab3b8;
+  --logo-red: light-dark(#cf262d, #e0353a);
   --rubber: light-dark(#262b2f, #454d52);
   --wide: 118%;
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -74,9 +75,13 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance:
 .error-text { color: var(--alert); }
 
 /* Shell */
-.brand { display: inline-flex; align-items: center; gap: 11px; font-stretch: 122%; font-weight: 800; font-size: 1.25rem; letter-spacing: -.02em; text-decoration: none; }
+.brand { display: inline-flex; align-items: center; gap: 12px; font-stretch: 118%; font-weight: 800; font-size: 1.3125rem; line-height: 1; letter-spacing: .006em; text-transform: uppercase; text-decoration: none; }
+.brand svg { width: 30px; height: auto; }
+.brand-stripe { stroke: var(--logo-red); }
+.brand.is-stacked { flex-direction: column; gap: 20px; font-size: 2.375rem; }
+.brand.is-stacked svg { width: 88px; }
 .app { min-height: 100dvh; }
-.rail { position: fixed; inset: 0 auto 0 0; width: 232px; background: var(--rail); color: #eef1f2; display: flex; flex-direction: column; padding: 28px 14px 22px; z-index: 20; }
+.rail { --logo-red: #e0353a; position: fixed; inset: 0 auto 0 0; width: 232px; background: var(--rail); color: #eef1f2; display: flex; flex-direction: column; padding: 28px 14px 22px; z-index: 20; }
 .rail .brand { padding: 0 12px; }
 .rail nav { display: grid; gap: 4px; margin-top: 40px; }
 .nav-item { display: flex; align-items: center; gap: 13px; min-height: 46px; padding: 0 12px; border-radius: 8px; color: #b3bcc1; font-weight: 540; }
@@ -407,8 +412,8 @@ dialog p { color: var(--muted); overflow-wrap: anywhere; }
 .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 
 /* Signed out */
-.splash { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 18px; color: var(--muted); }
-.splash .brand { color: var(--ink); }
+.splash { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 24px; padding: 24px 20px; text-align: center; color: var(--muted); }
+.splash .brand, .splash h1 { color: var(--ink); }
 .google-button { min-height: 44px; width: 100%; color-scheme: light; }
 .privacy { max-width: 720px; margin: 0 auto; padding: 28px 20px 80px; }
 .privacy section { margin-top: 48px; display: grid; gap: 14px; }

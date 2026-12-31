@@ -30,7 +30,7 @@ export function Mannequin({ name }) {
     return () => { stopped = true; observer?.disconnect(); figure.current?.dispose(); figure.current = null }
   }, [name, motion])
 
-  const { main, helping } = muscles(name)
+  const { main, helping, steady } = muscles(name)
   if (state === 'failed') return <p className="mannequin-failed" role="status">The 3D mannequin could not be shown on this device. The video still works.</p>
   return <div className="mannequin">
     <canvas ref={canvas} role="img" aria-label={`3D mannequin showing the ${name.toLowerCase()}`} {...motion.handlers} />
@@ -40,6 +40,6 @@ export function Mannequin({ name }) {
       <button type="button" aria-pressed={slow} onClick={() => setSlow(!slow)}>Slow</button>
       <button type="button" onClick={() => motion.turn(TURN)}><Icon name="turn" size={18} />Turn</button>
     </div>
-    <p className="mannequin-note"><span><i aria-hidden="true" />Main muscles in red: {listWords(main)}.</span>{helping.length > 0 && <span><i className="is-helping" aria-hidden="true" />Helping in a lighter shade: {listWords(helping)}.</span>}<span>Drag to look around.</span></p>
+    <p className="mannequin-note"><span><i aria-hidden="true" />Main muscles in red: {listWords(main)}.</span>{helping.length > 0 && <span><i className="is-helping" aria-hidden="true" />Helping in a lighter shade: {listWords(helping)}.</span>}{steady.length > 0 && <span><i className="is-steady" aria-hidden="true" />Holding you steady, in the palest shade: {listWords(steady)}.</span>}<span>Drag to look around.</span></p>
   </div>
 }

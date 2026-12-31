@@ -19,8 +19,8 @@ function useLibraryFilter(initialSearch = '') {
   const words = search.toLowerCase().split(/[\s-]+/).filter(Boolean)
   const fits = KITS.find(([name]) => name === kit)[1]
   const matching = (part) => LIBRARY.filter((e) => { const text = `${e.name} ${otherNames(e.name).join(' ')} ${e.muscle} ${kitWords(e)} ${muscles(e.name)[part].join(' ')}`.toLowerCase().replaceAll('-', ' '); return (!muscle || e.muscle === muscle) && fits(e) && words.every((word) => text.includes(word)) })
-  // Some muscles only ever help, so look there when no exercise trains one directly.
-  const direct = matching('main'); const results = direct.length ? direct : matching('helping')
+  // "Hamstrings row" finds nothing among the main muscles, so look at the helping ones next and the steady ones last.
+  const results = ['main', 'helping', 'steady'].reduce((found, part) => found.length ? found : matching(part), [])
   const controls = <div className="library-controls">
     <label className="search"><Icon name="search" /><input type="search" aria-label="Search exercises" placeholder="Search by name or muscle" value={search} onChange={(e) => setSearch(e.target.value)} /></label>
     <div className="lift-tabs" role="group" aria-label="Muscle group">{['', ...MUSCLES].map((name) => <button type="button" key={name} aria-pressed={muscle === name} onClick={() => setMuscle(name)}>{name || 'All muscles'}</button>)}</div>

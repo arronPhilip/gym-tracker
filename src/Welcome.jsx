@@ -146,12 +146,12 @@ function Library() {
   const [group, setGroup] = useState(MUSCLES[0]); const [name, setName] = useState(LIBRARY[0].name)
   const all = LIBRARY.filter((item) => item.muscle === group), shown = someOf(all)
   function open(next) { setGroup(next); setName(LIBRARY.find((item) => item.muscle === next).name) }
-  const { main, helping } = muscles(name)
+  const { main, helping, steady } = muscles(name)
   return <section className="library-tour room" aria-labelledby="library-tour">
     <div className="library-tour-head"><h2 id="library-tour">{LIBRARY.length} exercises, each one shown in 3D.</h2><p>Turn the mannequin around, slow it down or watch a short video instead. {FREE} of them need no equipment, so you can train at home. If your exercise is missing, type its name and log it anyway.</p></div>
     <div className="library-tour-figure">
       <Lifter name={name} floor={1.1} label={`3D mannequin showing the ${name.toLowerCase()}`} />
-      <p aria-live="polite"><strong>{name}</strong><span>{sentence(listWords(main))} in red{helping.length > 0 && `, ${listWords(helping)} in a lighter shade`}.</span></p>
+      <p aria-live="polite"><strong>{name}</strong><span>{sentence(listWords(main))} in red{helping.length > 0 && `, ${listWords(helping)} in a lighter shade`}.</span>{steady.length > 0 && <span className="is-steady"> Holding you steady: {listWords(steady)}.</span>}</p>
     </div>
     <div className="library-tour-names">
       <div className="lift-tabs" role="group" aria-label="Muscle group">{MUSCLES.map((item) => <button type="button" key={item} aria-pressed={item === group} onClick={() => open(item)}>{item}</button>)}</div>

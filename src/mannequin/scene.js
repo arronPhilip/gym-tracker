@@ -82,7 +82,7 @@ export function createMannequin(canvas, name = '', { body: alone = false, floor:
         tint.copy(tendon).lerp(belly, Math.min(1, Math.max(0, (fullness(muscle, t) - ends * 0.9) / (1 - ends) * 2.6))).toArray(colors, at * 3) } }
     if (flesh.attributes.color) flesh.attributes.color.needsUpdate = true
   }
-  { const { main, helping } = muscles(name); paint((muscle) => main.includes(muscle) ? 1 : helping.includes(muscle) ? 0.5 : 0); const uvs = new Float32Array(total * 2), faces = []
+  { const { main, helping, steady } = muscles(name); paint((muscle) => main.includes(muscle) ? 1 : helping.includes(muscle) ? 0.5 : steady.includes(muscle) ? 0.24 : 0); const uvs = new Float32Array(total * 2), faces = []
     for (let n = 0; n < MUSCLES.length * 2; n++) for (let ring = 0; ring < RINGS; ring++) for (let turn = 0; turn < row; turn++) { const at = n * perMuscle + ring * row + turn; uvs.set([turn / AROUND * (MUSCLES[n % MUSCLES.length].path ? 1 : 3), ring / (RINGS - 1)], at * 2); if (ring < RINGS - 1 && turn < AROUND) faces.push(at, at + 1, at + row, at + 1, at + row + 1, at + row) }
     flesh.setIndex(faces); flesh.setAttribute('position', new BufferAttribute(points, 3)); flesh.setAttribute('normal', new BufferAttribute(normals, 3)); flesh.setAttribute('color', new BufferAttribute(colors, 3)); flesh.setAttribute('uv', new BufferAttribute(uvs, 2)) }
   const fibres = fibreTexture(); const body = make(flesh, new MeshStandardMaterial({ vertexColors: true, roughness: 0.5, map: fibres, bumpMap: fibres, bumpScale: 1.2 })); body.frustumCulled = false

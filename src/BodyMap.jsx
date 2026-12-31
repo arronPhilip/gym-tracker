@@ -62,13 +62,14 @@ export function BodyMap({ sessions, action, onFind }) {
     const start = new Date(`${today()}T12:00:00`); start.setDate(start.getDate() - days + 1); const from = localDate(start); const to = today()
     const totals = muscleSets(sessions, from, to); const ranked = BODY.filter((muscle) => totals[muscle] > 0).sort((a, b) => totals[b] - totals[a])
     const sources = (muscle) => { const names = new Map(); for (const session of sessions) if (session.date >= from && session.date <= to) for (const exercise of session.exercises) { const { main, helping } = muscles(exercise.name); if (main.includes(muscle) || helping.includes(muscle)) { const sets = exercise.sets.filter((set) => set.completed).length; if (sets) names.set(exercise.name, (names.get(exercise.name) || 0) + sets) } } return [...names].sort((a, b) => b[1] - a[1]).slice(0, 4) }
+    const steadied = (muscle) => [...new Set(sessions.filter((session) => session.date >= from && session.date <= to).flatMap((session) => session.exercises).filter((exercise) => exercise.sets.some((set) => set.completed) && muscles(exercise.name).steady.includes(muscle)).map((exercise) => exercise.name))].slice(0, 4)
     const unknown = sessions.filter((session) => session.date >= from && session.date <= to).flatMap((session) => session.exercises).filter((exercise) => !muscles(exercise.name).main.length).reduce((sum, exercise) => sum + exercise.sets.filter((set) => set.completed).length, 0)
-    return { unknown, totals, ranked, resting: BODY.filter((muscle) => !totals[muscle]), levels: levelsFor(totals, FULL_WEEK * days / 7), sources }
+    return { unknown, totals, ranked, resting: BODY.filter((muscle) => !totals[muscle]), levels: levelsFor(totals, FULL_WEEK * days / 7), sources, steadied }
   }, [sessions, days])
   const { unknown, totals, ranked, resting, levels } = view
   const top = ranked.slice(0, 3); const most = totals[ranked[0]] || 1
   const title = ranked.length ? `${sentence(listWords(top))} did the most work` : sessions.length ? unknown ? 'Your recent sets are not on the body' : `No muscles trained in the last ${days} days` : 'Your body map is blank'
-  const from = selected ? view.sources(selected) : []
+  const from = selected ? view.sources(selected) : []; const held = selected ? view.steadied(selected) : []
   return <section className="body-map" aria-label="Muscles trained">
     <div className="body-map-text">
       <h1>{title}</h1>
@@ -77,13 +78,13 @@ export function BodyMap({ sessions, action, onFind }) {
       {sessions.length > 0 && <div className="lift-tabs" role="group" aria-label="Period">{PERIODS.map(([value, name]) => <button key={value} aria-pressed={days === value} onClick={() => setDays(value)}>{name}</button>)}</div>}
       {ranked.length > 0 && <ul className="muscle-bars">{ranked.slice(0, 6).map((muscle) => <li key={muscle}><button aria-pressed={selected === muscle} onClick={() => setSelected(selected === muscle ? null : muscle)}><span>{sentence(muscle)}</span><i aria-hidden="true"><b style={{ transform: `scaleX(${totals[muscle] / most})` }} /></i><strong>{setCount(totals[muscle])}</strong></button></li>)}</ul>}
       <div className="muscle-detail" aria-live="polite">
-        {selected ? <><p><strong>{sentence(selected)}, {setCount(totals[selected])} in {days} days</strong>{from.length > 0 ? <span>From {listWords(from.map(([name]) => name.toLowerCase()))}.</span> : <span>Nothing you logged in this period works it.</span>}</p><button className="link" onClick={() => onFind(selected)}>Find exercises for {selected}</button></>
+        {selected ? <><p><strong>{sentence(selected)}, {setCount(totals[selected])} in {days} days</strong>{from.length > 0 ? <span>From {listWords(from.map(([name]) => name.toLowerCase()))}.</span> : !held.length && <span>Nothing you logged in this period works it.</span>}{held.length > 0 && <span>{from.length > 0 ? 'Also held' : 'Only held'} you steady in {listWords(held.map((name) => name.toLowerCase()))}, which isn’t counted.</span>}</p><button className="link" onClick={() => onFind(selected)}>Find exercises for {selected}</button></>
           : ranked.length > 0 && resting.length > 0 && <p><span>{resting.length > 8 ? `${resting.length} of ${BODY.length} muscles were not trained in ${days} days.` : `Not trained in ${days} days: ${listWords(resting)}.`}</span>{unknown > 0 && <span>{sentence(setCount(unknown))} of exercises outside the library {unknown === 1 ? 'is' : 'are'} not included.</span>}</p>}
       </div>
     </div>
     <div className="body-map-figure">
       <Body levels={levels} selected={selected} onPick={setSelected} label={ranked.length ? `Front and back of the body. Most worked in the last ${days} days: ${ranked.slice(0, 6).map((muscle) => `${muscle}, ${setCount(totals[muscle])}`).join('; ')}` : 'Front and back of the body with no muscles coloured'} />
-      <p>{sessions.length > 0 ? `Full red is ${Math.round(FULL_WEEK * days / 7)} sets or more in ${days} days. A helping muscle counts half a set. Tap a muscle, or drag to turn the body.` : 'Drag to turn the body.'}</p>
+      <p>{sessions.length > 0 ? `Full red is ${Math.round(FULL_WEEK * days / 7)} sets or more in ${days} days. A helping muscle counts half a set, and one that only holds you steady isn’t counted. Tap a muscle, or drag to turn the body.` : 'Drag to turn the body.'}</p>
     </div>
   </section>
 }

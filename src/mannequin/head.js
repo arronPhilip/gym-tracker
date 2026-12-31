@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshStandardMaterial } from 'three'
 
-// The head the overview wears, with the muscles of the face laid bare to match the body. scripts/bake-head.mjs carves its shape and saves it in head.bin.
+// The head the mannequin wears, with the muscles of the face laid bare to match the body. scripts/bake-head.mjs carves its shape and saves it in head.bin.
 export const AROUND = 220, RINGS = 190 // points around the head and from top to bottom, closer together at the face
 export const MIDDLE = [0.5, -1.5], STEP = 1 / 4096 // centimetres
 /** Which way a point of the grid lies from the middle of the head. */

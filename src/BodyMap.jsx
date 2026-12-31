@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './components'
 import { listWords, localDate, sentence, setCount, today } from './lib'
+import { loadFigure } from './mannequin/figure'
 import { reducedMotion, useMotion, useSeen } from './mannequin/motion'
 import { BODY, FULL_WEEK, levelsFor, muscles, muscleSets } from './works'
 
@@ -8,9 +9,9 @@ const SELECTED = '#3f7ff0'
 
 /**
  * The 3D figure standing at ease, from the front and the back. It breathes and shifts its weight until it is paused.
- * `levels` maps a muscle to how red it is, from 0 to 1. With `face` it wears the muscle anatomy head. The 3D code is only downloaded when this is shown.
+ * `levels` maps a muscle to how red it is, from 0 to 1. The 3D code is only downloaded when this is shown.
  */
-export function Body({ levels, selected, onPick, label, face = false }) {
+export function Body({ levels, selected, onPick, label }) {
   const canvas = useRef(null); const figure = useRef(null); const seconds = useRef(0); const shown = useRef({}); const change = useRef(null); const asked = useRef(false)
   const [state, setState] = useState('loading'); const [alive, setAlive] = useState(() => !reducedMotion()); const onScreen = useSeen(canvas)
   /** Moves the colours on screen towards the wanted ones, so a change of period reads as one body changing. Returns true until they are there. */
@@ -34,16 +35,14 @@ export function Body({ levels, selected, onPick, label, face = false }) {
   })
   useEffect(() => {
     let stopped = false; let observer; const element = canvas.current
-    // The plain head is good enough when the other one can't be downloaded.
-    const head = face ? import('./mannequin/head.js').then(({ loadHead }) => loadHead()).catch(() => undefined) : undefined
-    Promise.all([import('./mannequin/scene.js'), head]).then(([{ createMannequin }, head]) => {
+    loadFigure().then((build) => {
       if (stopped) return
-      const made = createMannequin(element, '', { body: true, head }); figure.current = made
+      const made = build(element, '', { body: true }); figure.current = made
       const fit = () => { if (!element.clientWidth) return; made.resize(element.clientWidth, element.clientHeight); made.show(0, { seconds: seconds.current }) }
       made.paint((muscle) => shown.current[muscle] || 0); observer = new ResizeObserver(fit); observer.observe(element); fit(); setState('ready'); motion.wake()
     }).catch(() => { if (!stopped) setState('failed') })
     return () => { stopped = true; observer?.disconnect(); figure.current?.dispose(); figure.current = null }
-  }, [face, motion])
+  }, [motion])
   useEffect(() => {
     const from = { ...shown.current }; const same = BODY.every((muscle) => Math.abs((levels[muscle] || 0) - (from[muscle] || 0)) < 0.001)
     change.current = { levels, selected, from, quick: same || reducedMotion() }; motion.wake()
@@ -83,7 +82,7 @@ export function BodyMap({ sessions, action, onFind }) {
       </div>
     </div>
     <div className="body-map-figure">
-      <Body face levels={levels} selected={selected} onPick={setSelected} label={ranked.length ? `Front and back of the body. Most worked in the last ${days} days: ${ranked.slice(0, 6).map((muscle) => `${muscle}, ${setCount(totals[muscle])}`).join('; ')}` : 'Front and back of the body with no muscles coloured'} />
+      <Body levels={levels} selected={selected} onPick={setSelected} label={ranked.length ? `Front and back of the body. Most worked in the last ${days} days: ${ranked.slice(0, 6).map((muscle) => `${muscle}, ${setCount(totals[muscle])}`).join('; ')}` : 'Front and back of the body with no muscles coloured'} />
       <p>{sessions.length > 0 ? `Full red is ${Math.round(FULL_WEEK * days / 7)} sets or more in ${days} days. A helping muscle counts half a set. Tap a muscle, or drag to turn the body.` : 'Drag to turn the body.'}</p>
     </div>
   </section>

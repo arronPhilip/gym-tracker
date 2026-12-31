@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../components'
 import { listWords } from '../lib'
 import { muscles } from '../works'
+import { loadFigure } from './figure'
 import { reducedMotion, TURN, useMotion, useSeen } from './motion'
 import { moment, repSeconds } from './poses'
 
@@ -20,9 +21,9 @@ export function Mannequin({ name }) {
 
   useEffect(() => {
     let stopped = false; let observer; const element = canvas.current
-    import('./scene.js').then(({ createMannequin }) => {
+    loadFigure().then((build) => {
       if (stopped) return
-      const made = createMannequin(element, name); figure.current = made
+      const made = build(element, name); figure.current = made
       const fit = () => { if (!element.clientWidth) return; made.resize(element.clientWidth, element.clientHeight); const { k, life } = moment(name, time.current.phase, time.current.seconds); made.show(k, life) }
       observer = new ResizeObserver(fit); observer.observe(element); fit(); setState('ready'); motion.wake()
     }).catch(() => { if (!stopped) setState('failed') })

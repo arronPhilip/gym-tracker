@@ -1,4 +1,4 @@
-// Carves the muscle anatomy head the overview wears and saves it as src/mannequin/head.bin. Run `npm run head` after changing the shape.
+// Carves the muscle anatomy head the mannequin wears and saves it as src/mannequin/head.bin. Run `npm run head` after changing the shape.
 // Working the shape out takes seconds, so visitors download the result instead: how far the surface is from the middle of the head in every direction, and how far the point lies inside a muscle.
 import { writeFile } from 'node:fs/promises'
 import { AROUND, direction, MIDDLE, RINGS, STEP } from '../src/mannequin/head.js'

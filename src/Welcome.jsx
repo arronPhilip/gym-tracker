@@ -6,6 +6,7 @@ import { Load } from './Load'
 import { BAR_KG, describePlates, loadCaption, PLATES } from './load'
 import { Body } from './BodyMap'
 import { Field } from './Workout'
+import { loadFigure } from './mannequin/figure'
 import { reducedMotion, TURN, useMotion, useSeen } from './mannequin/motion'
 import { moment, repSeconds } from './mannequin/poses'
 import { BODY, FULL_WEEK, levelsFor, muscles, muscleSets } from './works'
@@ -37,9 +38,9 @@ function Lifter({ name, label, floor, image }) {
     if (!near) return
     let stopped = false; let observer; let made; const holder = box.current; const canvas = document.createElement('canvas'); holder.prepend(canvas)
     time.current = { phase: reducedMotion() && !image ? 0.25 : 0, seconds: 0, sway: 0 }
-    import('./mannequin/scene.js').then(({ createMannequin }) => {
+    loadFigure().then((build) => {
       if (stopped) return
-      made = createMannequin(canvas, name, { floor }); figure.current = made
+      made = build(canvas, name, { floor }); figure.current = made
       const fit = () => {
         const { clientWidth: width, clientHeight: height } = holder; if (!width || !height) return
         const sharp = Math.min(2, window.devicePixelRatio || 1); const scale = Math.min(1, Math.sqrt(MOST_PIXELS / (width * height)) / sharp)

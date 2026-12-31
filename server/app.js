@@ -20,7 +20,7 @@ function createApp(store, options = {}) {
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
     if (production) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-      res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com; connect-src 'self' https://accounts.google.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+      res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com https://www.youtube-nocookie.com; connect-src 'self' https://accounts.google.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
     }
     const origin = req.headers.origin;
     if (origin && !origins.includes(origin)) return res.status(403).json({ message: 'This request origin is not allowed.' });
@@ -64,7 +64,7 @@ function createApp(store, options = {}) {
   if (fs.existsSync(path.join(dist, 'index.html'))) {
     app.use(express.static(dist));
     app.get('/{*splat}', (req, res) => res.sendFile(path.join(dist, 'index.html')));
-  } else app.get('/', (req, res) => res.json({ message: 'GymTrack API. Start the website with npm run dev in the project folder.' }));
+  } else app.get('/', (req, res) => res.json({ message: 'Torsa API. Start the website with npm run dev in the project folder.' }));
   app.use((error, req, res, next) => { // eslint-disable-line no-unused-vars
     const status = error.status === 400 || error.type === 'entity.parse.failed' ? 400 : error.status === 413 ? 413 : 500;
     res.status(status).json({ message: status === 400 ? (error instanceof validation.InputError ? error.message : 'Invalid JSON request.') : status === 413 ? 'Request is too large.' : 'Unable to complete the request. Please try again.' });

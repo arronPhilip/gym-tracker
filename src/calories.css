@@ -1,0 +1,111 @@
+/* Calories and macros. Protein, carbs and fat take the colours of the chicken, rice and avocado on the plate. */
+.calories .is-protein { --food: #c47a35; }
+.calories .is-carbs { --food: #e6d9b8; }
+.calories .is-fat { --food: #86a93a; }
+.calories .page-head { align-items: end; }
+.calories .choice button { font-variant-numeric: tabular-nums; }
+.calories small { font-size: .875rem; color: var(--muted); }
+.calories small.error-text { color: var(--alert); }
+.calories h3 { font-size: 1.125rem; margin: 40px 0 12px; }
+.calories-layout { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 48px; align-items: start; }
+
+.calories-form { display: grid; gap: 32px; background: var(--surface); border-radius: 12px; padding: 24px; }
+.calories fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 12px; justify-items: start; }
+.calories legend { padding: 0; margin-bottom: 14px; font-size: 1.25rem; font-weight: 720; font-stretch: var(--wide); letter-spacing: -.015em; }
+.calories-sex { display: grid; gap: 8px; }
+.measures { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; }
+/* Weight has the row to itself while there are two columns. */
+.measures > :last-child { grid-column: 1 / -1; }
+.measure { display: block; font-size: .875rem; color: var(--muted); min-width: 0; }
+.measure > small { display: block; margin-top: 6px; }
+.measure-box { position: relative; display: block; margin-top: 6px; }
+.measure-box input { height: 52px; padding-right: 52px; font-size: 1.25rem; font-weight: 680; font-variant-numeric: tabular-nums; }
+.measure-box i { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); font-style: normal; pointer-events: none; }
+.measure-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.measure-pair input { padding: 11px 28px 11px 11px; }
+.measure-pair i { right: 9px; }
+.is-wrong input { border-color: var(--alert); }
+.calories-label { font-size: .9375rem; color: var(--muted); margin-top: 4px; }
+.calories-label b { color: var(--ink); margin-left: 4px; }
+
+.days .choice button { min-width: 38px; padding: 0 8px; }
+
+.pace { width: 100%; margin-top: 4px; }
+.pace > span { display: block; font-size: 1.0625rem; font-weight: 660; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pace input { appearance: none; height: 44px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.pace input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--edge); }
+.pace input::-moz-range-track { height: 6px; border-radius: 3px; background: var(--edge); }
+.pace input::-webkit-slider-thumb { appearance: none; width: 18px; height: 40px; margin-top: -17px; border-radius: 6px; border: 2px solid var(--surface); background: var(--action); }
+.pace input::-moz-range-thumb { width: 14px; height: 36px; border-radius: 6px; border: 2px solid var(--surface); background: var(--action); }
+.pace input:focus { outline: none; }
+.pace input:focus-visible { outline: 3px solid var(--plate-20); outline-offset: 0; }
+.pace-ends { display: flex; justify-content: space-between; width: 100%; margin-top: -10px; font-size: .875rem; color: var(--muted); }
+
+.calories-total h2 { font-size: clamp(1.25rem, 2vw, 1.5rem); font-variant-numeric: tabular-nums; }
+.calories-total h2 span { font-size: clamp(3.25rem, 7.5vw, 6rem); font-weight: 780; letter-spacing: -.045em; line-height: .95; }
+.calories-total h2.is-waiting { font-size: clamp(1.75rem, 3.4vw, 2.75rem); }
+.calories-total p { margin-top: 8px; font-size: 1.0625rem; color: var(--muted); }
+.calories-note { margin-top: 18px; padding: 12px 16px; border-radius: 8px; box-shadow: inset 0 0 0 1.5px var(--edge); max-width: 62ch; }
+
+.setting { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 2vw, 28px); margin: 20px 0 22px; }
+.cutlery { height: min(300px, 56%); width: 46px; filter: drop-shadow(0 3px 3px #0000004d); }
+.dinner { position: relative; flex: 0 1 470px; aspect-ratio: 1; min-width: 0; }
+.dinner canvas { display: block; width: 100%; height: 100%; }
+.portion { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; padding: 5px 11px 6px; border-radius: 5px; background: #fffdf8; color: #1c1a17; box-shadow: 0 1px 0 #0000001f, 0 3px 8px #00000059; font-size: .8125rem; line-height: 1.15; pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.portion b { font-size: 1.125rem; font-weight: 760; font-stretch: var(--wide); letter-spacing: -.02em; }
+.dinner-edge { position: absolute; width: 48px; height: 48px; margin: -24px; display: grid; place-items: center; border-radius: 50%; cursor: grab; touch-action: none; }
+.dinner-edge svg { width: 34px; height: 34px; filter: drop-shadow(0 2px 4px #00000066); }
+.dinner-edge circle { fill: #14171a; stroke: #fff; stroke-width: 2; }
+.dinner-edge path { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.is-dragging, .is-dragging .dinner-edge { cursor: grabbing; user-select: none; }
+.split-choice p { margin-top: 8px; font-size: .9375rem; color: var(--muted); }
+
+.macro-table { width: 100%; margin-top: 24px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.macro-table th, .macro-table td { padding: 12px 0 12px 12px; text-align: right; border-bottom: 1px solid var(--line); }
+.macro-table th:first-child { padding-left: 0; text-align: left; }
+.macro-table thead th { padding-top: 0; font-size: .875rem; font-weight: 450; color: var(--muted); }
+.macro-table tbody th, .macro-table td:nth-child(2) { font-weight: 660; }
+.macro-table i { display: inline-block; width: 14px; height: 14px; margin-right: 10px; vertical-align: -2px; border-radius: 50%; background: var(--food); box-shadow: inset 0 0 0 1px #0000002e; }
+.calories-sum { max-width: 460px; }
+.calories-sum div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; }
+.calories-sum dt { color: var(--muted); }
+.calories-sum div:last-child { margin-top: 6px; padding-top: 12px; border-top: 2px solid var(--ink); font-weight: 720; }
+.calories-sum div:last-child dt { color: inherit; }
+.meals-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin: 40px 0 8px; }
+.meals-head h3 { margin: 0; }
+.meals li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 13px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.meals span { color: var(--muted); }
+
+.calories-about { margin-top: 56px; border-top: 1px solid var(--line); }
+.calories-about summary { min-height: 52px; padding: 14px 0; font-weight: 620; cursor: pointer; }
+.calories-about div { display: grid; gap: 12px; max-width: 68ch; padding-bottom: 8px; color: var(--muted); }
+.calories-about .link { display: inline; min-height: 0; color: var(--ink); }
+.calories-about a { color: var(--ink); }
+.calories-dock { display: none; }
+@media (min-width: 1181px) and (min-height: 700px) { .calories-total { position: sticky; top: 0; z-index: 2; margin-top: -16px; padding: 16px 0 12px; background: var(--ground); } }
+@media (max-width: 1180px) {
+  .calories-layout { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .calories-result { scroll-margin-top: 24px; }
+  .calories-dock { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 14px; position: sticky; z-index: 10; bottom: 16px; width: 100%; min-height: 48px; margin-top: 16px; padding: 11px 16px; border-radius: 12px; background: var(--rail); color: #eef1f2; box-shadow: 0 12px 32px #0000003d; font-variant-numeric: tabular-nums; text-align: left; }
+  .calories-dock b { font-size: 1.125rem; font-stretch: var(--wide); font-weight: 720; }
+  .calories-dock span { display: flex; gap: 12px; font-size: .8125rem; color: #b3bcc1; }
+  .calories-dock i { font-style: normal; white-space: nowrap; }
+}
+@media (min-width: 621px) and (max-width: 1180px) {
+  .measures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .measures > :last-child { grid-column: auto; }
+}
+@media (max-width: 900px) {
+  .calories-form { padding: 22px 18px; margin-inline: -4px; }
+  .calories-result { scroll-margin-top: 84px; }
+  .calories-dock { bottom: calc(70px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 480px) {
+  .cutlery { display: none; }
+  .setting { margin-inline: -14px; }
+  .portion { padding: 4px 9px 5px; }
+  .portion b { font-size: 1rem; }
+  .days, .days .choice { width: 100%; }
+  .days .choice { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+  .days .choice button { min-width: 0; padding: 0; }
+}

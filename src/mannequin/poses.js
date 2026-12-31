@@ -77,7 +77,8 @@ function enliven(name, pose, { seconds, speed, push, breath }) {
   if (!hanging && !own && !flat && pose.feet[1] < 0.15 && upright > 0 && props.every(({ type }) => type === 'bench' || type === 'tower')) {
     const free = !pose.cable && !pose.handle; const held = free ? ['hands', 'bar'] : []
     if (!pose.left) { const sway = upright * ((free ? 0.4 : 0.15) * (wave(seconds, 4.9) + 0.6 * wave(seconds, 2.9, 1)) - (free ? 0.6 : 0.2) * push); move(leaned(pose.feet, sway), ['hip', ...held]); next.lean += sway }
-    const late = -upright * (free ? 1.5 : 0.4) * speed; move(leaned(torso(next).waist, late), held); next.bend = (next.bend || 0) + late
+    const late = pose.bar ? 0 : -upright * (free ? 1.5 : 0.4) * speed; // a heavy bar never swings
+    move(leaned(torso(next).waist, late), held); next.bend = (next.bend || 0) + late
     next.side = (next.side || 0) + upright * 0.005 * wave(seconds, 6.1)
   }
   const calm = flat ? 0.4 : 1 - 0.6 * reclined; next.head = { yaw: calm * 2.2 * wave(seconds, 7.7, 0.6), nod: calm * (1.2 * wave(seconds, 5.3) - 2.6 * speed), roll: calm * 0.8 * wave(seconds, 9.1) }

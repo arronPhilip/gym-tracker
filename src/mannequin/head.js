@@ -45,10 +45,13 @@ function ear(side) {
   return sheet(points, rows, columns, side > 0)
 }
 
-/** Downloads the head and puts it together. */
+/** Downloads the head. */
 export async function loadHead() {
-  const answer = await fetch(new URL('./head.bin', import.meta.url)); if (!answer.ok) throw new Error('The head could not be downloaded')
-  const face = new Mesh(skull(await answer.arrayBuffer()), new MeshStandardMaterial({ vertexColors: true, roughness: 0.5 })); const skin = new MeshStandardMaterial({ color: '#d5dadb', roughness: 0.5 })
+  const answer = await fetch(new URL('./head.bin', import.meta.url)); if (!answer.ok) throw new Error('The head could not be downloaded'); return readHead(await answer.arrayBuffer())
+}
+/** Puts the head together. */
+export function readHead(saved) {
+  const face = new Mesh(skull(saved), new MeshStandardMaterial({ vertexColors: true, roughness: 0.5 })); const skin = new MeshStandardMaterial({ color: '#d5dadb', roughness: 0.5 })
   const head = new Group(); head.add(face, new Mesh(ear(1), skin), new Mesh(ear(-1), skin)); head.scale.setScalar(0.0102); head.position.x = -0.004
   for (const mesh of head.children) mesh.castShadow = mesh.receiveShadow = true
   return head

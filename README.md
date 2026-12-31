@@ -84,6 +84,8 @@ npm run lint
 npm run build
 ```
 
+The tests also run every mannequin exercise from start to finish and fail when a bar, weight, handle or machine part goes into the body, or an arm goes into the trunk or a leg.
+
 To run a safe, empty, isolated test preview **instead of** the real server:
 
 ```powershell

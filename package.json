@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "head": "node scripts/bake-head.mjs",
     "icons": "node scripts/make-icons.mjs",
+    "limbs": "node scripts/bake-limbs.mjs",
     "pictures": "node scripts/shoot-exercises.mjs",
     "test": "node --test server/*.test.cjs src/*.test.mjs src/mannequin/*.test.mjs",
     "test:demo": "node scripts/dev.mjs --test"

@@ -1,5 +1,5 @@
 // How the mannequin moves. Pure maths with no drawing, so every movement can be tested.
-import { BONES, rad, torso, STAND, skeleton } from './kit.js'
+import { BONES, onToes, rad, torso, STAND, skeleton } from './kit.js'
 import { MOVES as MAIN } from './moves.js'
 import { MORE } from './moves-more.js'
 
@@ -34,7 +34,7 @@ const LOOPS = {
   'Walking lunge': 5, Burpee: 6, 'Box jump': 5.4, 'Archer push-up': 5.6, 'Renegade row': 5.6, 'Jump squat': 3.2, 'Banded lateral walk': 2, 'Bird dog': 7.5, 'Plank shoulder tap': 4.4,
   'Jumping jack': 1.7, 'High knees': 1.4, 'Bear crawl': 2.6, 'Skater jump': 3.6, "Farmer's carry": 2,
 }
-const SECONDS = { ...LOOPS, 'Bicycle crunch': 2.4, 'Russian twist': 2.4, 'Clean and press': 6.4, 'Push press': 4.4, 'Power clean': 5, 'Dumbbell snatch': 5.4, 'Dumbbell thruster': 4.2, 'Toes-to-bar': 4.6, 'V-up': 4, Inchworm: 9 }
+const SECONDS = { ...LOOPS, 'Bicycle crunch': 2.4, 'Russian twist': 2.4, 'Clean and press': 6.4, 'Push press': 4.4, 'Power clean': 5, 'Dumbbell snatch': 5.4, 'Dumbbell thruster': 4.2, 'Toes-to-bar': 4.6, 'V-up': 4, Inchworm: 10.5 }
 export const isLoop = (name) => Object.hasOwn(LOOPS, name)
 
 export const hasMannequin = (name) => Object.hasOwn(MOVES, name)
@@ -102,8 +102,10 @@ export function solve(name, k, life) {
   const body = skeleton(pose)
   const sides = [1, -1].map((side, index) => {
     const own = { ...pose, ...(side < 0 ? pose.left : undefined) }; const flip = ([x, y, z = 0]) => [x, y, z * side]; const hip = body.hips[index], shoulder = body.shoulders[index]
-    const leg = bendJoint(hip, flip(own.feet), BONES.thigh, BONES.shin, flip(own.knee)); const arm = bendJoint(shoulder, flip(own.hands), BONES.upperArm, BONES.forearm, flip(own.elbow))
-    return { side, hip, knee: leg.joint, kneeSide: leg.side, ankle: leg.end, toes: own.toes || 0, turnout: (own.turnout ?? 8) * side, rolled: own.rolled || 0, shoulder, elbow: arm.joint, elbowSide: arm.side, hand: arm.end, flat: !!own.flat, empty: !!own.empty, short: Math.max(leg.short, arm.short) }
+    // A foot on its toes stands on the ball of the foot, which never sinks into what it stands on.
+    const { ground = 0, toes = 0 } = own; const feet = [...own.feet]; if (toes < 0 && toes > -110) feet[1] = Math.max(feet[1], ground + onToes(-toes))
+    const leg = bendJoint(hip, flip(feet), BONES.thigh, BONES.shin, flip(own.knee)); const flat = Number(own.flat || 0), forearm = BONES.forearm + (BONES.wrist - BONES.forearm) * (own.single ? 1 : flat); const arm = bendJoint(shoulder, flip(own.hands), BONES.upperArm, forearm, flip(own.elbow))
+    return { side, hip, knee: leg.joint, kneeSide: leg.side, ankle: leg.end, toes, turnout: (own.turnout ?? 8) * side, rolled: own.rolled || 0, shoulder, elbow: arm.joint, elbowSide: arm.side, hand: arm.end, flat, forearm, ground, empty: !!own.empty, short: Math.max(leg.short, arm.short) }
   })
   return { ...pose, ...body, sides }
 }

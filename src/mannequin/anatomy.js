@@ -80,7 +80,7 @@ export function frames(pose, limb) {
   const { side } = limb; const mirror = ([front, up, out]) => [front, up, out.map((value) => value * side)]; const pelvis = mirror(pose.pelvis), chest = mirror(pose.chest)
   // The hinge of the knee and elbow gives every limb part its front, even when the limb is straight.
   const limbParts = (root, joint, end, bend) => { const hinge = unit(cross(between(root, end), bend)); return [[root, joint], [joint, end]].map(([from, to]) => { const along = between(from, to); return [unit(cross(hinge, along)), along, hinge.map((value) => value * side)] }) }
-  const [thigh, shin] = limbParts(limb.hip, limb.knee, limb.ankle, limb.kneeSide); const [arm, forearm] = limbParts(limb.shoulder, limb.elbow, limb.hand, limb.elbowSide.map((value) => -value))
+  const [thigh, shin] = limbParts(limb.hip, limb.knee, limb.ankle, limb.kneeSide); const [arm, forearm] = limbParts(limb.shoulder, limb.elbow, limb.wrist || limb.hand, limb.elbowSide.map((value) => -value))
   const down = ([front, along, away]) => [front, along.map((value) => -value), away]
   return {
     pelvis: [pose.middle, ...pelvis], chest: [pose.waist, ...chest], thigh: [limb.hip, ...thigh], shin: [limb.knee, ...shin], arm: [limb.shoulder, ...arm], forearm: [limb.elbow, ...forearm],

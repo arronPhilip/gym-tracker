@@ -1,4 +1,6 @@
-import { AmbientLight, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, Group, HemisphereLight, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, PCFShadowMap, Quaternion, Raycaster, RepeatWrapping, Scene, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer } from 'three'
+import { AmbientLight, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, Group, HemisphereLight, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, PCFShadowMap, Raycaster, RepeatWrapping, Scene, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer } from 'three'
+import { gripOf } from './grips.js'
+import { createFoot, createHand, reachFor } from './limbs.js'
 import { AROUND, frames, fullness, MUSCLES, RINGS, shape } from './anatomy.js'
 import { solve } from './poses.js'
 import { platesPerSide } from '../load.js'
@@ -23,11 +25,11 @@ function fibreTexture() {
 }
 
 /** Draws one exercise, or with `body` the figure standing on its own, seen from the front and the back and coloured by `paint`. `floor` is the radius of the platform. `head` is another head to wear, from head.js. */
-export function createMannequin(canvas, name = '', { body: alone = false, floor: platform = alone ? 0.5 : 2.1, head: worn } = {}) {
+export function createMannequin(canvas, name = '', { body: alone = false, floor: platform = alone ? 0.5 : 2.1, head: worn, limbs } = {}) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true }); renderer.outputColorSpace = SRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap
   const scene = new Scene(); const camera = new PerspectiveCamera(30, 1, 0.1, 40); const world = new Group(); scene.add(world)
   scene.add(new HemisphereLight('#f4f8fa', '#3a4146', 1.5), new AmbientLight('#ffffff', 0.25))
-  const sun = new DirectionalLight('#ffffff', 2.6); sun.position.set(2.2, 4.2, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 5; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2.6, bottom: -1.2, near: 0.5, far: 10 }); scene.add(sun)
+  const sun = new DirectionalLight('#ffffff', 2.6); sun.position.set(2.2, 4.2, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 5; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.035; Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2.6, bottom: -1.2, near: 0.5, far: 10 }); scene.add(sun)
   const rim = new DirectionalLight('#bcd3e6', 1.4); rim.position.set(-3, 2.5, -3); scene.add(rim)
 
   const material = (color, roughness = 0.62, metalness = 0) => new MeshStandardMaterial({ color, roughness, metalness })
@@ -56,15 +58,16 @@ export function createMannequin(canvas, name = '', { body: alone = false, floor:
     for (const z of [-0.073, 0.073]) blob(head, skin, [-0.006, -0.012, z], [0.015, 0.025, 0.008])
   }
 
+  // The forearm and the shin end inside the carved wrist and ankle
   const LIMBS = {
-    upperArm: turned([[0, 0.034], [0.3, 0.032], [0.7, 0.027], [1, 0.03]], 0.29), forearm: turned([[0, 0.032], [0.3, 0.031], [0.7, 0.023], [1, 0.022]], 0.25),
-    thigh: turned([[0, 0.062], [0.3, 0.062], [0.7, 0.046], [1, 0.043]], 0.43), shin: turned([[0, 0.044], [0.3, 0.036], [0.65, 0.028], [1, 0.028]], 0.42),
+    upperArm: turned([[0, 0.034], [0.3, 0.032], [0.7, 0.027], [1, 0.03]], 0.29), forearm: turned([[0, 0.032], [0.3, 0.031], [0.7, 0.023], ...(limbs ? [[0.78, 0.022], [0.9, 0.012]] : [[1, 0.022]])], 0.25),
+    thigh: turned([[0, 0.062], [0.3, 0.062], [0.7, 0.046], [1, 0.043]], 0.43), shin: turned([[0, 0.044], [0.3, 0.036], [0.65, 0.028], ...(limbs ? [[0.8, 0.027], [0.92, 0.014]] : [[1, 0.028]])], 0.42),
   }
-  const sides = [1, -1].map(() => {
+  const grain = new MeshStandardMaterial({ vertexColors: true, roughness: 0.5 })
+  const sides = [1, -1].map((side) => {
     const limb = Object.fromEntries(Object.entries(LIMBS).map(([key, geometry]) => [key, make(geometry, under)]))
-    limb.shoulderBall = ball(0.05, under); limb.elbowBall = ball(0.032, under); limb.wristBall = ball(0.025, under); limb.hipBall = ball(0.07, under); limb.kneeBall = ball(0.046, under); limb.ankleBall = ball(0.034, under)
-    limb.hand = new Group(); world.add(limb.hand); const palm = make(new CapsuleGeometry(0.031, 0.05, 6, 18), skin, limb.hand); palm.scale.set(1.15, 1, 0.8)
-    limb.foot = new Group(); world.add(limb.foot); blob(limb.foot, skin, [-0.026, -0.036, 0], [0.042, 0.042, 0.034]); const sole = make(new CapsuleGeometry(0.036, 0.12, 6, 20), skin, limb.foot); sole.rotation.z = Math.PI / 2; sole.scale.set(0.82, 1, 1.12); sole.position.set(0.07, -0.05, 0); const instep = blob(limb.foot, skin, [0.03, -0.022, 0], [0.066, 0.028, 0.032]); instep.rotation.z = -0.42
+    limb.shoulderBall = ball(0.05, under); limb.elbowBall = ball(0.032, under); limb.hipBall = ball(0.07, under); limb.kneeBall = ball(0.046, under)
+    limb.palm = createHand(limbs?.hand, grain, side); limb.sole = createFoot(limbs?.foot, grain, side); world.add(limb.palm.mesh, limb.sole.mesh)
     return limb
   })
 
@@ -105,7 +108,8 @@ export function createMannequin(canvas, name = '', { body: alone = false, floor:
   const dumbbell = (parent) => { rod(0.014, 0.14, steel, parent); for (const z of [-0.1, 0.1]) { const end = rod(0.052, 0.075, rubber, parent); end.position.z = z; const cap = rod(0.036, 0.079, steel, parent); cap.position.z = z } }
   const bells = sides.map((_, index) => { const group = new Group(); world.add(group); if (first.dumbbells && !first.sides[index].empty) dumbbell(group); return group })
   if (first.single) dumbbell(held)
-  if (first.kettlebell) { const body = make(new SphereGeometry(0.095, 32, 24), rubber, held); body.position.y = -0.15; const arch = rod(0.013, 0.13, steel, held); arch.position.y = 0; for (const z of [-0.055, 0.055]) { const post = make(new CylinderGeometry(0.013, 0.016, 0.1, 16), steel, held); post.position.set(0, -0.045, z) } }
+  if (first.kettlebell) { const body = make(new SphereGeometry(0.095, 32, 24), rubber, held); body.position.y = -0.15; const arch = rod(0.013, 0.18, steel, held); arch.position.y = 0; for (const z of [-0.08, 0.08]) { const post = make(new CylinderGeometry(0.013, 0.016, 0.1, 16), steel, held); post.position.set(0, -0.045, z) } }
+  const ropes = first.rope ? sides.map(() => { const group = new Group(); world.add(group); rod(0.01, 0.17, rubber, group); const knot = make(new SphereGeometry(0.017, 20, 14), rubber, group); knot.position.z = -0.085; return group }) : []
   const cables = first.cable ? (first.rope ? [0, 1] : [0]).map(() => { const line = make(new CylinderGeometry(0.005, 0.005, 1, 8), rubber); line.castShadow = false; return line }) : []
 
   // Equipment that stays put, except pads that follow the shins and a leg press sled that follows the feet
@@ -133,7 +137,7 @@ export function createMannequin(canvas, name = '', { body: alone = false, floor:
     if (type === 'sled') { const tilt = 42 * Math.PI / 180; cushion(0.42, 0.42, [prop.hip[0] - 0.02, prop.hip[1] - 0.14, 0], tilt * 0.3); cushion(0.78, 0.4, [prop.hip[0] - 0.36, prop.hip[1] + 0.15, 0], -tilt); const platform = box([0.05, 0.46, 0.62], [0, 0, 0], rubber, tilt); const back = [0.16, -0.16].map(() => rod(0.16, 0.05, material(PLATE[25][0], 0.55))); followers.push((pose) => { const at = pose.props[0].at; const x2 = at[0] + 0.1, y2 = at[1] + 0.09; platform.position.set(x2, y2, 0); back.forEach((disc, index) => disc.position.set(x2 + 0.1, y2 + 0.08, index ? -0.42 : 0.42)) }); const rail = 1.35; for (const side of [-0.34, 0.34]) box([rail, 0.05, 0.05], [prop.hip[0] + 0.55, prop.hip[1] + 0.2, side], rubber, tilt); box([0.06, 0.95, 0.72], [0.72, 0.47, 0], rubber); box([0.06, 0.3, 0.5], [-0.62, 0.15, 0], rubber); box([1.4, 0.04, 0.08], [0.05, 0.02, 0], rubber) }
   }
 
-  const turnTo = new Quaternion(); const basis = new Matrix4()
+  const basis = new Matrix4()
   const place = (group, at, [front, up, out]) => { basis.makeBasis(v(front), v(up), v(out)); group.position.set(...at); group.quaternion.setFromRotationMatrix(basis) }
   const gently = (from, to, value) => { const t = Math.min(1, Math.max(0, (value - from) / (to - from))); return t * t * (3 - 2 * t) }
   function pose(k, life) {
@@ -145,16 +149,18 @@ export function createMannequin(canvas, name = '', { body: alone = false, floor:
     head.rotation.set(-roll * Math.PI / 180, look * Math.PI / 180, up - nod * Math.PI / 180, 'YZX'); head.position.set(0.012, 0.055, 0).applyEuler(head.rotation); head.position.x += 0.008; head.position.y += 0.47
     now.sides.forEach((side, index) => {
       const limb = sides[index]; const p = Object.fromEntries(['hip', 'knee', 'ankle', 'shoulder', 'elbow', 'hand'].map((key) => [key, v(side[key])]))
-      stretch(limb.thigh, p.hip, p.knee); stretch(limb.shin, p.knee, p.ankle); stretch(limb.upperArm, p.shoulder, p.elbow); stretch(limb.forearm, p.elbow, p.hand)
-      const wrist = p.elbow.clone().lerp(p.hand, 0.25 / 0.33); limb.wristBall.position.copy(wrist); limb.shoulderBall.position.copy(p.shoulder); limb.elbowBall.position.copy(p.elbow); limb.hipBall.position.copy(p.hip); limb.kneeBall.position.copy(p.knee); limb.ankleBall.position.copy(p.ankle)
-      limb.hand.position.copy(p.hand)
-      if (side.flat) { limb.hand.rotation.set(0, 0, -Math.PI / 2); limb.hand.position.x += 0.03 } else { limb.hand.quaternion.copy(limb.forearm.quaternion) }
-      limb.foot.position.copy(p.ankle); limb.foot.rotation.set(side.rolled * Math.PI / 180, -side.turnout * Math.PI / 180, side.toes * Math.PI / 180, 'YZX')
-      const bell = bells[index]; bell.position.copy(p.hand); bell.rotation.set(0, now.dumbbells === 'x' ? Math.PI / 2 : 0, 0); if (now.dumbbells === 'forearm') { turnTo.setFromUnitVectors(SIDE, line.subVectors(p.hand, p.elbow).cross(SIDE).normalize()); bell.quaternion.copy(turnTo) }
+      const grip = gripOf(name, now, index), hand = reachFor(grip, p, side); side.wrist = hand.wrist.toArray(); limb.palm.place(hand)
+      stretch(limb.thigh, p.hip, p.knee); stretch(limb.shin, p.knee, p.ankle); stretch(limb.upperArm, p.shoulder, p.elbow); stretch(limb.forearm, p.elbow, hand.wrist); limb.forearm.scale.y = p.elbow.distanceTo(hand.wrist) / 0.25
+      limb.shoulderBall.position.copy(p.shoulder); limb.elbowBall.position.copy(p.elbow); limb.hipBall.position.copy(p.hip); limb.kneeBall.position.copy(p.knee)
+      limb.sole.place({ ankle: p.ankle, knee: p.knee, pitch: side.toes, turnout: side.turnout, rolled: side.rolled, ground: side.ground })
+      // What each hand holds turns with it
+      for (const thing of [bells[index], ropes[index]]) if (thing) { thing.position.copy(p.hand); thing.quaternion.setFromUnitVectors(SIDE, hand.thumb) }
     })
     if (now.bar || now.handle) held.position.set(...(now.bar || now.handle).slice(0, 2), 0)
-    if (now.single || now.kettlebell) { held.position.set(now.hands[0], now.hands[1], 0); if (now.single) { held.rotation.set(Math.PI / 2, 0, (now.tilt || 0) * Math.PI / 180, 'ZYX'); held.position.y -= 0.02 } else { const { elbow, hand } = now.sides[0]; held.rotation.z = Math.atan2(hand[0] - elbow[0], -(hand[1] - elbow[1])) } }
-    cables.forEach((cable, index) => { const from = now.rope ? v(now.sides[index].hand) : new Vector3(held.position.x, held.position.y, 0); const to = v(now.cable); cable.scale.y = from.distanceTo(to); line.subVectors(to, from); cable.position.copy(from).addScaledVector(line, 0.5); cable.quaternion.setFromUnitVectors(UP, line.normalize()) })
+    if (now.single || now.kettlebell) { held.position.set(now.hands[0], now.hands[1], 0); if (now.single) { // its upper end is between the palms
+      const tilt = (now.tilt || 0) * Math.PI / 180; const { along } = gripOf(name, now, 0); held.rotation.set(Math.PI / 2, 0, tilt, 'ZYX'); held.position.x += along[0] * 0.1 + Math.sin(tilt) * 0.1; held.position.y += along[1] * 0.1 - Math.cos(tilt) * 0.1
+    } else { const { elbow, hand } = now.sides[0]; held.rotation.z = Math.atan2(hand[0] - elbow[0], -(hand[1] - elbow[1])) } }
+    cables.forEach((cable, index) => { const from = now.rope ? new Vector3(0, 0, 0.085).applyQuaternion(ropes[index].quaternion).add(ropes[index].position) : new Vector3(held.position.x, held.position.y, 0); const to = v(now.cable); cable.scale.y = from.distanceTo(to); line.subVectors(to, from); cable.position.copy(from).addScaledVector(line, 0.5); cable.quaternion.setFromUnitVectors(UP, line.normalize()) })
     followers.forEach((follow) => follow(now)); flex(now)
     return now
   }
@@ -203,6 +209,6 @@ export function createMannequin(canvas, name = '', { body: alone = false, floor:
       if (late > 30 && sharpest > 1) { sharpest = sharpest > 1.5 ? 1.5 : 1; late = 17; renderer.setPixelRatio(Math.min(sharpest, window.devicePixelRatio || 1)) }
     },
     background(color) { scene.background = new Color(color) },
-    dispose() { canvas.removeEventListener('webglcontextrestored', restored); scene.traverse((item) => { item.geometry?.dispose(); item.material?.dispose() }); fibres.dispose(); renderer.dispose() },
+    dispose() { canvas.removeEventListener('webglcontextrestored', restored); scene.traverse((item) => { item.geometry?.dispose(); item.material?.dispose(); item.skeleton?.dispose() }); fibres.dispose(); renderer.dispose() },
   }
 }

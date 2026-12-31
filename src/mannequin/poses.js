@@ -1,5 +1,5 @@
 // How the mannequin moves. Pure maths with no drawing, so every movement can be tested.
-import { BONES, onToes, rad, torso, STAND, skeleton } from './kit.js'
+import { BONES, bendJoint, onToes, rad, torso, STAND, skeleton } from './kit.js'
 import { MOVES as MAIN } from './moves.js'
 import { MORE } from './moves-more.js'
 import { MACHINES } from './moves-machines.js'
@@ -44,6 +44,7 @@ const LOOPS = {
 const SECONDS = { ...LOOPS, 'Bicycle crunch': 2.4, 'Russian twist': 2.4, 'Clean and press': 6.4, 'Push press': 4.4, 'Power clean': 6.2, 'Dumbbell snatch': 5.4, 'Dumbbell thruster': 4.2, 'Toes-to-bar': 4.6, 'Cuban press': 7, 'Barbell thruster': 4.4, 'Kettlebell clean and press': 5.6, 'Kettlebell snatch': 5, 'Kettlebell windmill': 5.4, 'Turkish get-up': 16, Clean: 8, 'Hang clean': 6, 'Clean and jerk': 13, Snatch: 8, 'Power snatch': 7, 'High pull': 5, 'Push jerk': 5, 'Split jerk': 7, 'Rowing machine': 3, 'Ski machine': 2.2, 'Cat-cow': 6, "World's greatest stretch": 9, 'Wrist roller': 8, 'Muscle-up': 6, 'Wall walk': 16, 'Hamstring walkout': 8, 'Windshield wiper': 4, 'Heel tap': 2.4, 'Shrimp squat': 4.4, 'Landmine rotation': 3.4, 'V-up': 4, Inchworm: 10.5 }
 export const isLoop = (name) => Object.hasOwn(LOOPS, name)
 
+export { bendJoint }
 export const hasMannequin = (name) => Object.hasOwn(MOVES, name)
 export const MANNEQUIN_NAMES = Object.keys(MOVES)
 /** Seconds for one repetition. */
@@ -90,18 +91,6 @@ function enliven(name, pose, { seconds, speed, push, breath }) {
   }
   const calm = flat ? 0.4 : 1 - 0.6 * reclined; next.head = pose.head || { yaw: calm * 2.2 * wave(seconds, 7.7, 0.6), nod: calm * (1.2 * wave(seconds, 5.3) - 2.6 * speed), roll: calm * 0.8 * wave(seconds, 9.1) }
   return next
-}
-
-const subtract = (a, b) => a.map((value, index) => value - b[index]); const dot = (a, b) => a.reduce((sum, value, index) => sum + value * b[index], 0); const length = (a) => Math.hypot(...a)
-const EASE = 0.008 // metres
-/** Two-bone joint: where the knee or elbow goes so that both bones keep their length. `short` is how far the target was out of reach. */
-export function bendJoint(root, target, first, second, pole) {
-  const line = subtract(target, root); const full = length(line); const soft = first + second - EASE
-  // A limb slows down just before it is straight, because a joint that locks out at full speed snaps.
-  const reach = Math.max(Math.abs(first - second) + 1e-4, full < soft ? full : soft + EASE * (1 - Math.exp((soft - full) / EASE))); const unit = line.map((value) => value / full)
-  const forward = (first ** 2 - second ** 2 + reach ** 2) / (2 * reach); const out = Math.sqrt(Math.max(0, first ** 2 - forward ** 2))
-  let side = subtract(pole, unit.map((value) => value * dot(pole, unit))); const size = length(side) || 1; side = side.map((value) => value / size)
-  return { joint: root.map((value, index) => value + unit[index] * forward + side[index] * out), side, end: root.map((value, index) => value + unit[index] * reach), short: Math.abs(full - reach) }
 }
 
 /** Every joint position for an exercise at a point in its movement. With no exercise the body stands at ease. `life` comes from `moment`; without it the body is held still. */

@@ -150,3 +150,15 @@ export function skeleton(pose) {
   const middle = [...pose.hip, pose.side || 0]; const waist = from(middle, pelvis[1], BONES.waist); const shoulder = from(waist, chest[1], BONES.chest + (pose.shrug || 0))
   return { middle, pelvis, waist, chest, shoulder, hips: [1, -1].map((side) => from(middle, pelvis[2], BONES.hipHalf * side)), shoulders: [1, -1].map((side) => from(from(shoulder, chest[2], BONES.shoulderHalf * side), chest[0], pose.reach || 0)) }
 }
+
+const subtract = (a, b) => a.map((value, index) => value - b[index]); const dot = (a, b) => a.reduce((sum, value, index) => sum + value * b[index], 0); const length = (a) => Math.hypot(...a)
+const EASE = 0.008 // metres
+/** Two-bone joint: where the knee or elbow goes so that both bones keep their length. `short` is how far the target was out of reach. */
+export function bendJoint(root, target, first, second, pole) {
+  const line = subtract(target, root); const full = length(line); const soft = first + second - EASE
+  // A limb slows down just before it is straight, because a joint that locks out at full speed snaps.
+  const reach = Math.max(Math.abs(first - second) + 1e-4, full < soft ? full : soft + EASE * (1 - Math.exp((soft - full) / EASE))); const unit = line.map((value) => value / full)
+  const forward = (first ** 2 - second ** 2 + reach ** 2) / (2 * reach); const out = Math.sqrt(Math.max(0, first ** 2 - forward ** 2))
+  let side = subtract(pole, unit.map((value) => value * dot(pole, unit))); const size = length(side) || 1; side = side.map((value) => value / size)
+  return { joint: root.map((value, index) => value + unit[index] * forward + side[index] * out), side, end: root.map((value, index) => value + unit[index] * reach), short: Math.abs(full - reach) }
+}

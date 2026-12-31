@@ -137,3 +137,4 @@ const CORE = {
   },
 }
 export const BODY_MOVES = { ...PUSH, ...PULL, ...SHOULDERS, ...LEGS, ...CORE }
+export { mast, straps, onStrap, straight, bridge, onLegs, softly }

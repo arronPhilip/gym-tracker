@@ -199,3 +199,4 @@ const STRETCH = {
   },
 }
 export const OTHER = { ...POWER, ...CARRY, ...CARDIO, ...STRETCH }
+export { TAU, RACK, pressed, wideUp, snatched, palms, ballAt, walker, pumping, pedalling, crank, folded, ONTO_WALL, loose }

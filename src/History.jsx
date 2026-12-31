@@ -3,6 +3,7 @@ import { Empty, Icon } from './components'
 import { completedSets, formatNumber, listWords, setCount, setWords, volume } from './lib'
 import { Calendar } from './Calendar'
 import { recordSets } from './progress'
+import { nameMatches } from './search'
 import { mainMuscles } from './works'
 import './insight.css'
 
@@ -15,7 +16,7 @@ export function History({ sessions, onEdit, onRepeat, onDelete, onDeleteLegacy, 
   const results = useRef(null)
   const records = useMemo(() => recordSets(sessions), [sessions])
   const ofDay = sessions.filter((session) => session.date === chosen); const day = ofDay.length ? chosen : null
-  const filtered = day ? ofDay : sessions.filter((session) => `${session.name} ${session.date} ${session.exercises.map((exercise) => exercise.name).join(' ')}`.toLowerCase().includes(search.toLowerCase()))
+  const filtered = day ? ofDay : sessions.filter((session) => session.date.includes(search.trim()) || [session.name, ...session.exercises.map((exercise) => exercise.name)].some((name) => nameMatches(name, search)))
   const groups = day ? [[fullDay(day), ofDay]] : [...Map.groupBy(filtered, (session) => month(session.date))]
   const logged = sessions.filter((session) => !session.legacy).length; const earlier = sessions.length - logged
   function chooseDay(date) { const next = date === day ? null : date; setChosen(next); setSearch(''); setExpanded(next && sessions.find((session) => session.date === next)._id) }

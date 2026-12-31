@@ -325,6 +325,8 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance:
 .library-controls { display: grid; gap: 14px; margin-bottom: 32px; }
 .library-controls .search { margin: 0; }
 .library-controls .lift-tabs { justify-content: flex-start; }
+.search-note { margin: -14px 0 24px; color: var(--muted); }
+.search-note strong { color: var(--ink); font-weight: 640; }
 .muscle { margin-bottom: 44px; }
 .muscle > h2 { margin-bottom: 14px; }
 .library { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 24px 18px; }
@@ -340,6 +342,9 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance:
 .exercise-info .link { color: var(--ink); }
 .picker { height: min(52dvh, 480px); overflow-y: auto; overscroll-behavior: contain; margin: 0 -8px; padding: 0 8px; }
 .library-controls + .picker { margin-top: -14px; }
+.picker h3 { padding: 18px 0 8px; font-size: 1rem; }
+.picker section:first-child h3 { padding-top: 4px; }
+.picker .search-note { margin: 4px 0 0; }
 .picker li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 6px; padding: 7px 0; border-top: 1px solid var(--line); }
 .picker .picture { border-radius: 6px; }
 .picker .picture i { width: 28px; height: 28px; right: 5px; bottom: 5px; }

@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Chart, Icon } from './components'
-import { exerciseTrend, formatDate, formatLoad, formatNumber, key, localDate, today, volume } from './lib'
+import { isTimed } from './exercises'
+import { amount, completedSets, formatDate, formatLoad, formatNumber, key, localDate, setCount, today, volume } from './lib'
 import { BodyMap } from './BodyMap'
 import { Load } from './Load'
 import { loadCaption } from './load'
+import { exerciseDays, metricPoints, METRICS, metricsFor } from './progress'
 
 const WEEKS = 12
 /** Session counts for the last twelve Monday-to-Sunday weeks, oldest first. */
@@ -30,19 +32,20 @@ export function Overview({ sessions, routines, bodyweights, personalRecords, cal
   const lift = lifts.find((item) => item.name === selection) || lifts[0]
   const latestWeight = [...bodyweights].sort((a, b) => b.date.localeCompare(a.date))[0]
   const caption = lift && loadCaption(lift.name, lift.weight)
+  const days = lift ? exerciseDays(sessions, lift.name) : []; const measure = metricsFor(days, isTimed(lift?.name))[0], metric = METRICS[measure]
   const start = <div className="hero-action"><button className="button primary large" onClick={draft ? onResume : onStart}>{draft ? 'Resume workout' : 'Start a workout'}</button>{draft && <small>{draft.name} is unfinished</small>}</div>
 
   return <>
     <BodyMap sessions={sessions} onFind={onFindMuscle} action={start} />
 
     {lift && <section className="hero" aria-label="Best lift">
-      <div className="hero-head"><h2>{lift.name}<span>{formatLoad(lift.weight)} <small>× {lift.reps}</small></span></h2><p>Best set, {formatDate(lift.date)}{caption && <span>{caption}</span>}</p></div>
+      <div className="hero-head"><h2>{lift.name}<span>{formatLoad(lift.weight)} <small>× {amount(lift.name, lift.reps)}</small></span></h2><p>Best set, {formatDate(lift.date)}{caption && <span>{caption}</span>}</p></div>
       <div className="platform"><Load key={lift.name} name={lift.name} weight={lift.weight} labels /></div>
       {lifts.length > 1 && <div className="hero-foot"><div className="lift-tabs" role="group" aria-label="Choose a lift">{lifts.map((item) => <button key={item.name} aria-pressed={item === lift} onClick={() => setSelection(item.name)}>{item.name}</button>)}</div></div>}
     </section>}
 
     {sessions.length > 0 && <div className="split wide-left">
-      <section><div className="section-head"><h2>{lift?.name || 'Strength'} over time</h2><button className="link" onClick={() => onPage('progress')}>See all lifts</button></div><Chart points={lift ? exerciseTrend(sessions, lift.name) : []} label={`${lift?.name}, heaviest completed set each day`} /><p className="hint">Heaviest completed set each day</p></section>
+      <section><div className="section-head"><h2>{lift?.name || 'Strength'} over time</h2><button className="link" onClick={() => onPage('progress')}>See all lifts</button></div><Chart points={metricPoints(days, measure)} format={metric.format} whole={metric.whole} label={`${lift?.name}, ${metric.title.toLowerCase()}`} /><p className="hint">{metric.title}</p></section>
       <section><div className="section-head"><h2>{weeks.at(-1).count} {weeks.at(-1).count === 1 ? 'session' : 'sessions'} this week</h2></div>
         <div className="weeks" role="img" aria-label={`Sessions per week: ${weeks.map((week) => `week of ${formatDate(week.start)}, ${week.count}`).join('; ')}`}>{weeks.map((week) => <div key={week.start} title={`Week of ${formatDate(week.start)}: ${week.count}`}>{Array.from({ length: Math.min(week.count, 7) }, (_, index) => <i key={index} style={{ height: `${Math.min(18, 100 / Math.min(tallest, 7) - 2)}%` }} />)}</div>)}</div>
         <div className="weeks-axis"><span>{formatDate(weeks[0].start).replace(/ \d{4}$/, '')}</span><span>This week</span></div><p className="hint">One plate for each session</p></section>
@@ -53,7 +56,7 @@ export function Overview({ sessions, routines, bodyweights, personalRecords, cal
         {routines.length ? <ul className="rows">{routines.slice(0, 5).map((r) => <li key={r._id}><div><strong>{r.name}</strong><small>{r.exercises.map((e) => e.name).join(', ')}</small></div><button className="button quiet small" aria-label={`Start ${r.name}`} onClick={() => onStartRoutine(r)}>Start</button></li>)}</ul> : <p className="quiet-text">Pick a starter routine or save your own, then start it from here.</p>}
       </section>
       <section><div className="section-head"><h2>Recent workouts</h2><button className="link" onClick={() => onPage('history')}>See history</button></div>
-        {sessions.length ? <ul className="rows">{sessions.slice(0, 5).map((s) => <li key={s._id}><div><strong>{s.name}</strong><small>{formatDate(s.date)}{s.legacy ? ', earlier log' : ''}</small></div><b>{formatNumber(volume(s))} kg</b></li>)}</ul> : <p className="quiet-text">Your saved workouts appear here.</p>}
+        {sessions.length ? <ul className="rows">{sessions.slice(0, 5).map((s) => <li key={s._id}><div><strong>{s.name}</strong><small>{formatDate(s.date)}{s.legacy ? ', earlier log' : ''}</small></div><b>{volume(s) > 0 ? `${formatNumber(volume(s))} kg` : setCount(completedSets(s).length)}</b></li>)}</ul> : <p className="quiet-text">Your saved workouts appear here.</p>}
       </section>
     </div>
 

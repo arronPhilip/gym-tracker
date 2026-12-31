@@ -111,7 +111,7 @@ export function createMannequin(canvas, name = '', { body: alone = false, floor:
   // Equipment that stays put, except pads that follow the shins and a leg press sled that follows the feet
   const box = (size, position, surface = pad, tilt = 0) => { const mesh = make(new BoxGeometry(...size), surface); mesh.position.set(...position); mesh.rotation.z = tilt; return mesh }
   const cushion = (length, width, position, tilt = 0) => { const mesh = make(new CapsuleGeometry(0.035, length - 0.07, 6, 20), pad); mesh.scale.z = width / 0.07; mesh.rotation.z = Math.PI / 2 + tilt; mesh.position.set(...position); return mesh }
-  const followers = []; const tones = { steel, rubber, pad, yellow, red: material(PLATE[25][0], 0.55), blue: material(PLATE[20][0], 0.55) }
+  const followers = []; const tones = { steel, rubber, pad, yellow, red: material(PLATE[25][0], 0.55), blue: material(PLATE[20][0], 0.55), band: material('#2f9e6b', 0.7) }
   const line = new Vector3(); const stretch = (mesh, from, to) => { line.subVectors(to, from); mesh.position.copy(from); mesh.quaternion.setFromUnitVectors(UP, line.normalize()) }
   // Machines are put together from these two parts. Both may move: a link is a round bar between two points, a block is a box or a cushion.
   ;(first.props || []).forEach(({ type, both, tone, r, size }, index) => { if (type === 'link' || type === 'block') for (const side of both ? [1, -1] : [1]) {
@@ -126,7 +126,7 @@ export function createMannequin(canvas, name = '', { body: alone = false, floor:
     if (type === 'incline') { const tilt = (90 + prop.lean) * Math.PI / 180; cushion(0.36, 0.3, [x + 0.12, height - 0.035, 0]); const from = [first.hip[0] - 0.02, height + 0.0]; const length = 0.86; cushion(length, 0.29, [from[0] - Math.cos(tilt) * length / 2 - Math.sin(tilt) * 0.03, from[1] + Math.sin(tilt) * length / 2 - Math.cos(tilt) * 0.03, 0], -tilt); box([0.05, height - 0.05, 0.05], [x + 0.1, (height - 0.05) / 2, 0], rubber); box([0.05, 0.62, 0.05], [x - 0.42, 0.31, 0], rubber); box([0.8, 0.04, 0.06], [x - 0.16, 0.02, 0], rubber); for (const end of [0.12, -0.44]) box([0.06, 0.04, 0.42], [x + end, 0.02, 0], rubber) }
     if (type === 'chair') { cushion(0.44, 0.36, [x + 0.04, height - 0.035, 0]); cushion(0.62, 0.32, [x - 0.24, height + 0.34, 0], -Math.PI / 2 + 0.12); box([0.07, height - 0.06, 0.07], [x, (height - 0.06) / 2, 0], rubber); box([0.5, 0.04, 0.42], [x, 0.02, 0], rubber) }
     if (type === 'stool') { cushion(0.36, 0.32, [x, height - 0.035, 0]); box([0.06, height - 0.06, 0.06], [x, (height - 0.06) / 2, 0], rubber); box([0.42, 0.04, 0.36], [x, 0.02, 0], rubber) }
-    if (type === 'tower') { box([0.09, prop.y + 0.08, 0.12], [x, (prop.y + 0.08) / 2, 0], rubber); box([0.3, 0.04, 0.5], [x, 0.02, 0], rubber); if (prop.to !== undefined) box([x - prop.to + 0.1, 0.07, 0.08], [(x + prop.to) / 2, prop.y + 0.05, 0], rubber); const wheel = rod(0.045, 0.03, yellow); wheel.position.set(...first.cable, 0) }
+    if (type === 'tower') { box([0.09, prop.y + 0.08, 0.12], [x, (prop.y + 0.08) / 2, 0], rubber); box([0.3, 0.04, 0.5], [x, 0.02, 0], rubber); if (prop.to !== undefined) box([Math.abs(x - prop.to) + 0.1, 0.07, 0.08], [(x + prop.to) / 2, prop.y + 0.05, 0], rubber); const wheel = rod(0.045, 0.03, yellow); wheel.position.set(...first.cable, 0) }
     if (type === 'rig') { rod(0.016, 1.5, steel).position.set(0, prop.y, 0); for (const side of [-0.74, 0.74]) { box([0.07, prop.y + 0.06, 0.07], [0, (prop.y + 0.06) / 2, side], rubber); box([0.6, 0.04, 0.09], [0, 0.02, side], rubber) } }
     if (type === 'plate') box([0.03, 0.34, 0.5], [prop.at[0], prop.at[1], 0], rubber, -0.35)
     if (type === 'pad') { const roll = rod(0.05, 0.42, pad); followers.push((pose) => roll.position.set(...pose.props.find((p) => p.type === 'pad').at, 0)) }
@@ -149,11 +149,11 @@ export function createMannequin(canvas, name = '', { body: alone = false, floor:
       const wrist = p.elbow.clone().lerp(p.hand, 0.25 / 0.33); limb.wristBall.position.copy(wrist); limb.shoulderBall.position.copy(p.shoulder); limb.elbowBall.position.copy(p.elbow); limb.hipBall.position.copy(p.hip); limb.kneeBall.position.copy(p.knee); limb.ankleBall.position.copy(p.ankle)
       limb.hand.position.copy(p.hand)
       if (side.flat) { limb.hand.rotation.set(0, 0, -Math.PI / 2); limb.hand.position.x += 0.03 } else { limb.hand.quaternion.copy(limb.forearm.quaternion) }
-      limb.foot.position.copy(p.ankle); limb.foot.rotation.set(0, -side.turnout * Math.PI / 180, side.toes * Math.PI / 180, 'YZX')
+      limb.foot.position.copy(p.ankle); limb.foot.rotation.set(side.rolled * Math.PI / 180, -side.turnout * Math.PI / 180, side.toes * Math.PI / 180, 'YZX')
       const bell = bells[index]; bell.position.copy(p.hand); bell.rotation.set(0, now.dumbbells === 'x' ? Math.PI / 2 : 0, 0); if (now.dumbbells === 'forearm') { turnTo.setFromUnitVectors(SIDE, line.subVectors(p.hand, p.elbow).cross(SIDE).normalize()); bell.quaternion.copy(turnTo) }
     })
     if (now.bar || now.handle) held.position.set(...(now.bar || now.handle).slice(0, 2), 0)
-    if (now.single || now.kettlebell) { held.position.set(now.hands[0], now.hands[1], 0); if (now.single) { held.rotation.x = Math.PI / 2; held.position.y -= 0.02 } else { const { elbow, hand } = now.sides[0]; held.rotation.z = Math.atan2(hand[0] - elbow[0], -(hand[1] - elbow[1])) } }
+    if (now.single || now.kettlebell) { held.position.set(now.hands[0], now.hands[1], 0); if (now.single) { held.rotation.set(Math.PI / 2, 0, (now.tilt || 0) * Math.PI / 180, 'ZYX'); held.position.y -= 0.02 } else { const { elbow, hand } = now.sides[0]; held.rotation.z = Math.atan2(hand[0] - elbow[0], -(hand[1] - elbow[1])) } }
     cables.forEach((cable, index) => { const from = now.rope ? v(now.sides[index].hand) : new Vector3(held.position.x, held.position.y, 0); const to = v(now.cable); cable.scale.y = from.distanceTo(to); line.subVectors(to, from); cable.position.copy(from).addScaledVector(line, 0.5); cable.quaternion.setFromUnitVectors(UP, line.normalize()) })
     followers.forEach((follow) => follow(now)); flex(now)
     return now

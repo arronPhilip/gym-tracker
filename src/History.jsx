@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Empty, Icon } from './components'
-import { completedSets, formatLoad, formatNumber, listWords, volume } from './lib'
+import { amount, completedSets, formatLoad, formatNumber, listWords, setCount, volume } from './lib'
 import { Calendar } from './Calendar'
 import { recordSets } from './progress'
 import { mainMuscles } from './works'
@@ -28,16 +28,16 @@ export function History({ sessions, onEdit, onRepeat, onDelete, onDeleteLegacy, 
     {!filtered.length && <Empty title={search ? 'No matching workouts' : 'No workouts yet'}>{search ? 'Try another exercise, workout name or date.' : 'Workouts you save are listed here by month.'}</Empty>}
     {groups.map(([name, items]) => <section className="month" key={name} ref={day ? results : undefined}>
       {day ? <div className="day-head"><h2>{name}</h2><button className="link" onClick={() => chooseDay(day)}>Show all workouts</button></div> : <h2>{name}</h2>}
-      <ul>{items.map((session) => { const isOpen = expanded === session._id; const sets = completedSets(session).length; const worked = isOpen ? mainMuscles(session.exercises, 4, (set) => set.completed) : []; return <li key={session._id} className={isOpen ? 'is-open' : ''}>
+      <ul>{items.map((session) => { const isOpen = expanded === session._id; const sets = completedSets(session).length, lifted = volume(session); const worked = isOpen ? mainMuscles(session.exercises, 4, (set) => set.completed) : []; return <li key={session._id} className={isOpen ? 'is-open' : ''}>
         <button className="session" aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? null : session._id)}>
           <span className="session-date"><strong>{part(session.date, { day: 'numeric' })}</strong>{part(session.date, { weekday: 'short' })}</span>
           <span className="session-name"><strong>{session.name}</strong><span>{session.legacy ? 'Earlier log' : session.exercises.map((exercise) => exercise.name).join(', ')}</span></span>
-          <span className="session-numbers"><strong>{formatNumber(volume(session))} kg</strong><span>{sets} {sets === 1 ? 'set' : 'sets'}{session.duration > 0 && `, ${session.duration} min`}</span></span>
+          <span className="session-numbers">{lifted > 0 ? <strong>{formatNumber(lifted)} kg</strong> : <strong>{setCount(sets)}</strong>}<span>{[lifted > 0 && setCount(sets), session.duration > 0 && `${session.duration} min`].filter(Boolean).join(', ')}</span></span>
           <Icon name="chevron" />
         </button>
         {isOpen && <div className="session-details">
           {worked.length > 0 && <p className="worked">Main muscles: {listWords(worked)}</p>}
-          {session.exercises.map((exercise) => <div key={exercise.id}><h3>{exercise.name}</h3><ol>{exercise.sets.map((set) => <li key={set.id} className={set.completed ? records.has(set) ? 'is-record' : '' : 'is-missed'}>{formatLoad(set.weight)} × {set.reps}{!set.completed && <small>Not completed</small>}{records.has(set) && <small>Personal record</small>}</li>)}</ol></div>)}
+          {session.exercises.map((exercise) => <div key={exercise.id}><h3>{exercise.name}</h3><ol>{exercise.sets.map((set) => <li key={set.id} className={set.completed ? records.has(set) ? 'is-record' : '' : 'is-missed'}>{formatLoad(set.weight)} × {amount(exercise.name, set.reps)}{!set.completed && <small>Not completed</small>}{records.has(set) && <small>Personal record</small>}</li>)}</ol></div>)}
           {session.notes && <p>{session.notes}</p>}
           <div className="actions">{!session.legacy && <><button className="button quiet small" onClick={() => onRepeat(session)}><Icon name="turn" size={17} /> Repeat workout</button><button className="button quiet small" onClick={() => onEdit(session)}><Icon name="edit" size={17} /> Edit workout</button></>}<button className="button remove small" onClick={() => session.legacy ? onDeleteLegacy(session) : onDelete(session)}><Icon name="trash" size={17} /> {session.legacy ? 'Delete earlier log' : 'Delete workout'}</button></div>
         </div>}

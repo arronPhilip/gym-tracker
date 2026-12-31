@@ -23,3 +23,7 @@ test('plates are only suggested for barbell exercises', () => {
   assert.equal(equipment('Hack squat', 80), 'stack'); assert.equal(equipment('goblet squat ', 24), 'dumbbell'); assert.equal(equipment('Squat', 0), 'bar')
   assert.equal(equipment('My own exercise', 40), 'stack'); assert.equal(loadCaption('Lat pulldown', 55), '')
 })
+test('nothing is drawn where a bar, a dumbbell or a stack would be wrong', () => {
+  for (const name of ['Landmine press', 'Trap bar deadlift', 'Resistance band row']) { assert.equal(equipment(name, 40), 'none', name); assert.equal(loadCaption(name, 40), '') }
+  assert.equal(equipment('Plank', 0), 'none'); assert.equal(equipment('Plank', 10), 'dumbbell'); assert.equal(equipment('Pull-up', 10), 'dumbbell')
+})

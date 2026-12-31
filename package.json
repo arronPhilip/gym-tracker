@@ -11,6 +11,7 @@
     "start": "node server/index.js",
     "lint": "eslint .",
     "head": "node scripts/bake-head.mjs",
+    "pictures": "node scripts/shoot-exercises.mjs",
     "test": "node --test server/*.test.cjs src/*.test.mjs src/mannequin/*.test.mjs",
     "test:demo": "node scripts/dev.mjs --test"
   },

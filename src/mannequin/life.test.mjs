@@ -23,8 +23,8 @@ for (const name of MANNEQUIN_NAMES) test(`${name}: the moving body stays in one 
     speeds = moved; before = now
   }
   // How much the speed of any joint changes from one frame to the next, in metres a second. A body that starts or stops dead changes far more.
-  // Jumps, and the bar that is thrown to the shoulders, are quick by nature.
-  assert.ok(jerk < (isLoop(name) || name === 'Clean and press' ? 1.3 : 0.6), `a joint changes speed by ${jerk.toFixed(2)} m/s in one frame`)
+  // Jumps, and weights that are thrown to the shoulders or overhead, are quick by nature.
+  assert.ok(jerk < (isLoop(name) || /clean|snatch/i.test(name) ? 1.3 : 0.6), `a joint changes speed by ${jerk.toFixed(2)} m/s in one frame`)
 })
 test('a repetition reaches both ends of the movement', () => {
   for (const name of MANNEQUIN_NAMES.filter((name) => !isLoop(name))) { const reached = Array.from({ length: 201 }, (_, index) => moment(name, index / 201, 1).k); assert.ok(Math.min(...reached) < 0.002 && Math.max(...reached) > 0.998, name) }

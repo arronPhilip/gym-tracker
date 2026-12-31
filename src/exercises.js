@@ -1,22 +1,37 @@
 // The exercise library. Each entry is: name, muscle group, equipment, YouTube video id.
-// Equipment decides the drawing: bar, dumbbell, stack (cables and machines), body (hangs from a bar) or none.
+// Equipment decides the drawing: bar, dumbbell, stack (cables and machines), band, body (hangs from a bar) or none.
 // Videos are played from YouTube with its own player. They are not copied into this project.
 export const MUSCLES = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core', 'Full body']
+
+/** Bodyweight exercises that still need something to stand, hang or lean on. The others only need a floor or a wall. */
+const NEEDS = {
+  'Incline push-up': 'a bench', 'Decline push-up': 'a bench', 'Bench dip': 'a bench', 'Chest dip': 'dip bars', 'Back extension': 'a back extension bench', 'Decline sit-up': 'a decline bench',
+  'Bodyweight triceps extension': 'a low bar', 'Inverted row': 'a low bar', 'Ab wheel rollout': 'an ab wheel', 'Box jump': 'a box', 'Nordic curl': 'a foot anchor',
+}
+/** Held or kept up for a time, so a set of these is counted in seconds instead of repetitions. */
+const TIMED = new Set(['Plank', 'Side plank', 'Hollow hold', 'Wall sit', "Farmer's carry", 'Bear crawl', 'High knees'])
 
 export const LIBRARY = [
   ['Barbell bench press', 'Chest', 'bar', 'CjHIKDQ4RQo'],
   ['Incline barbell bench press', 'Chest', 'bar', '2jFFCy8JBU8'],
+  ['Decline barbell bench press', 'Chest', 'bar', 'LfyQBUKR8SE'],
   ['Dumbbell bench press', 'Chest', 'dumbbell', 'AduT4Eq-iP0'],
   ['Incline dumbbell press', 'Chest', 'dumbbell', 'oZVCBM9f8Eo'],
   ['Decline dumbbell press', 'Chest', 'dumbbell', '4R_GwRhG0rY'],
+  ['Dumbbell floor press', 'Chest', 'dumbbell', 'T0Y3OBF1bNI'],
   ['Dumbbell fly', 'Chest', 'dumbbell', 'Nhvz9EzdJ4U'],
   ['Incline dumbbell fly', 'Chest', 'dumbbell', 'JSDpq14vCZ8'],
+  ['Dumbbell pullover', 'Chest', 'dumbbell', 'jQjWlIwG4sI'],
   ['Machine chest press', 'Chest', 'stack', 'sqNwDkUU_Ps'],
   ['Cable chest press', 'Chest', 'stack', 'sh92B-_2O48'],
   ['Cable fly', 'Chest', 'stack', 'QcTcWpkn_bw'],
   ['Machine chest fly', 'Chest', 'stack', 'eGjt4lk6g34'],
   ['Push-up', 'Chest', 'none', 'Env8gAr_QnE'],
   ['Incline push-up', 'Chest', 'none', 'yAbg3_pJKvw'],
+  ['Knee push-up', 'Chest', 'none', 'rR1efh-33AQ'],
+  ['Wide push-up', 'Chest', 'none', 'm3FTgWtJsFE'],
+  ['Decline push-up', 'Chest', 'none', 'QBlYp-EwHlo'],
+  ['Archer push-up', 'Chest', 'none', 'wJKLatFY-aU'],
   ['Chest dip', 'Chest', 'none', '2HYAeF6o7Bc'],
 
   ['Deadlift', 'Back', 'bar', 'GxsLrTzyGUU'],
@@ -26,20 +41,27 @@ export const LIBRARY = [
   ['T-bar row', 'Back', 'stack', 'hYo72r8Ivso'],
   ['Dumbbell row', 'Back', 'dumbbell', 'ZRSGpBUVcNw'],
   ['Incline dumbbell row', 'Back', 'dumbbell', 'Nx0TzjgsI-0'],
+  ['Renegade row', 'Back', 'dumbbell', 'Q28cLuweLv4'],
   ['Seated cable row', 'Back', 'stack', 'lJoozxC0Rns'],
   ['Machine row', 'Back', 'stack', 'TeFo51Q_Nsc'],
   ['Lat pulldown', 'Back', 'stack', 'JGeRYIZdojU'],
   ['Close-grip lat pulldown', 'Back', 'stack', 'IjoFCmLX7z0'],
   ['Straight-arm pulldown', 'Back', 'stack', 'ey9Fv3FGrRg'],
+  ['Resistance band row', 'Back', 'band', 'Jy-WCFAofBY'],
   ['Pull-up', 'Back', 'body', 'PHdHnZcbsB8'],
   ['Chin-up', 'Back', 'body', '9JC1EwqezGY'],
+  ['Wide-grip pull-up', 'Back', 'body', 'Q5c9vxVF2HM'],
+  ['Scapular pull-up', 'Back', 'body', 'pE8PJsWEV7k'],
   ['Inverted row', 'Back', 'body', '0AsxBmXeOIo'],
   ['Back extension', 'Back', 'none', '5_ejbGfdAQE'],
+  ['Superman', 'Back', 'none', 'z6PJMT2y8GQ'],
+  ['Reverse snow angel', 'Back', 'none', '0qLP2RNKX4A'],
 
   ['Overhead press', 'Shoulders', 'bar', 'Y0Bxr57uPbk'],
   ['Push press', 'Shoulders', 'bar', 'HKx22sWywxc'],
   ['Upright row', 'Shoulders', 'bar', '8UvsRWUb0YU'],
   ['Barbell shrug', 'Shoulders', 'bar', 'larn3Asl6oM'],
+  ['Landmine press', 'Shoulders', 'bar', 'Eh9UtOKZ41c'],
   ['Dumbbell shoulder press', 'Shoulders', 'dumbbell', 'TsduLWuhlFM'],
   ['Arnold press', 'Shoulders', 'dumbbell', 'jeJttN2EWCo'],
   ['Lateral raise', 'Shoulders', 'dumbbell', 'z-kOn7flIZg'],
@@ -49,63 +71,129 @@ export const LIBRARY = [
   ['Cable lateral raise', 'Shoulders', 'stack', 'Z5FA9aq3L6A'],
   ['Face pull', 'Shoulders', 'stack', '0Po47vvj9g4'],
   ['Machine shoulder press', 'Shoulders', 'stack', 'GcY6TZxfS0k'],
+  ['Resistance band shoulder press', 'Shoulders', 'band', 'nwjQIADavj8'],
+  ['Band pull-apart', 'Shoulders', 'band', 'MnDpmNYUjbc'],
+  ['Pike push-up', 'Shoulders', 'none', 'XckEEwa1BPI'],
+  ['Handstand push-up', 'Shoulders', 'none', 'mx5q49HkuxA'],
 
   ['Biceps curl', 'Arms', 'dumbbell', 'MtXdEcW3Eog'],
   ['Barbell curl', 'Arms', 'bar', 'N5x5M1x1Gd0'],
+  ['Reverse curl', 'Arms', 'bar', 'TUX58GM5fRQ'],
   ['Hammer curl', 'Arms', 'dumbbell', 'B4RznoFvTl4'],
   ['Incline dumbbell curl', 'Arms', 'dumbbell', 'XVQBeug_9LU'],
   ['Concentration curl', 'Arms', 'dumbbell', 'llD6MImgqe8'],
   ['Preacher curl', 'Arms', 'stack', 'Zbs3ko8ycyg'],
   ['Cable curl', 'Arms', 'stack', 'GNlopToAZyg'],
+  ['Rope hammer curl', 'Arms', 'stack', 'BnFjdVxV8hw'],
+  ['Resistance band curl', 'Arms', 'band', '0hZboUNuogA'],
   ['Close-grip bench press', 'Arms', 'bar', 'DzA2xZhDGeo'],
   ['Skull crusher', 'Arms', 'bar', 'l3rHYPtMUo8'],
   ['Dumbbell skull crusher', 'Arms', 'dumbbell', 'jPjhQ2hsAds'],
   ['Overhead triceps extension', 'Arms', 'dumbbell', '9wxRhONFsRA'],
+  ['Triceps kickback', 'Arms', 'dumbbell', 'JPmbMOu4IYw'],
   ['Triceps pushdown', 'Arms', 'stack', 'LXkCrxn3caQ'],
+  ['Overhead cable triceps extension', 'Arms', 'stack', '1u18yJELsh0'],
   ['Bench dip', 'Arms', 'none', 'qrS6aa0aQ9I'],
+  ['Diamond push-up', 'Arms', 'none', 'XtU2VQVuLYs'],
+  ['Bodyweight triceps extension', 'Arms', 'none', 'MYw-v1WQgEk'],
 
   ['Squat', 'Legs', 'bar', 'rrJIyZGlK8c'],
   ['Front squat', 'Legs', 'bar', 'Q1Ypb8ZNzI4'],
   ['Goblet squat', 'Legs', 'dumbbell', 'zBV3ceGyAxw'],
+  ['Dumbbell sumo squat', 'Legs', 'dumbbell', 'vBA3vyOxJv0'],
+  ['Bodyweight squat', 'Legs', 'none', 'l83R5PblSMA'],
+  ['Jump squat', 'Legs', 'none', 'BRfxI2Es2lE'],
+  ['Pistol squat', 'Legs', 'none', 'qDcniqddTeE'],
+  ['Wall sit', 'Legs', 'none', 'RG7z0P9qrLk'],
   ['Hack squat', 'Legs', 'stack', 'scs5XcsZuc8'],
   ['Leg press', 'Legs', 'stack', 'q4W4_VJbKW0'],
   ['Bulgarian split squat', 'Legs', 'dumbbell', 'TEXl2b3__S4'],
+  ['Split squat', 'Legs', 'none', 'JLW4AVzdzTc'],
   ['Walking lunge', 'Legs', 'dumbbell', 'mAgbXQdd4LM'],
   ['Reverse lunge', 'Legs', 'dumbbell', 'xrPteyQLGAo'],
+  ['Forward lunge', 'Legs', 'none', 'g8-Ge9S0aUw'],
+  ['Side lunge', 'Legs', 'none', 'apsp_uuXZTU'],
+  ['Curtsy lunge', 'Legs', 'none', '2EyH9MN7hYE'],
   ['Step-up', 'Legs', 'dumbbell', 'DxUNi119Qzs'],
   ['Romanian deadlift', 'Legs', 'bar', 'zU-f6DMCdAI'],
+  ['Dumbbell Romanian deadlift', 'Legs', 'dumbbell', 'xAL7lHwj30E'],
+  ['Single-leg Romanian deadlift', 'Legs', 'dumbbell', 'pJewPISyHjw'],
   ['Sumo deadlift', 'Legs', 'bar', '9hY5XZUDg7k'],
+  ['Trap bar deadlift', 'Legs', 'bar', 'FYx76NSijfU'],
   ['Good morning', 'Legs', 'bar', 'nWyx81AfTos'],
   ['Hip thrust', 'Legs', 'bar', 'aweBS7K71l8'],
   ['Glute bridge', 'Legs', 'none', 'tqp5XQPpTxY'],
+  ['Single-leg glute bridge', 'Legs', 'none', 'sVfp4LN9niA'],
+  ['Donkey kick', 'Legs', 'none', 'EtSJ8rwm5M8'],
+  ['Fire hydrant', 'Legs', 'none', 'IRkRgk2Gc1E'],
+  ['Banded lateral walk', 'Legs', 'band', 'pzQ2M_iY0D8'],
+  ['Cable glute kickback', 'Legs', 'stack', 'dU1R-AHW4IM'],
+  ['Cable pull-through', 'Legs', 'stack', 'pv8e6OSyETE'],
   ['Hip abduction machine', 'Legs', 'stack', 'G_8LItOiZ0Q'],
   ['Hip adduction machine', 'Legs', 'stack', 'CjAVezAggkI'],
   ['Leg extension', 'Legs', 'stack', '4ZDm5EbiFI8'],
   ['Leg curl', 'Legs', 'stack', 'SbSNUXPRkc8'],
   ['Seated leg curl', 'Legs', 'stack', 'Orxowest56U'],
+  ['Nordic curl', 'Legs', 'none', 'kjv4WQXWl_A'],
   ['Calf raise', 'Legs', 'stack', 'Zep-wKHWkNM'],
   ['Seated calf raise', 'Legs', 'dumbbell', '3ZRe_QpvRPg'],
+  ['Bodyweight calf raise', 'Legs', 'none', 'Km0QS46bTEA'],
+  ['Single-leg calf raise', 'Legs', 'none', 'ElcvJ0kjt6c'],
 
   ['Crunch', 'Core', 'none', 'NnVhqMQRvmM'],
   ['Bicycle crunch', 'Core', 'none', 'wnuLak2onoA'],
+  ['Reverse crunch', 'Core', 'none', 'XY8KzdDcMFg'],
+  ['Sit-up', 'Core', 'none', 'swOyWKk7Oko'],
   ['Decline sit-up', 'Core', 'none', 'N7hf1_vcX5w'],
+  ['V-up', 'Core', 'none', '5kvKmRGADlQ'],
+  ['Toe touch', 'Core', 'none', 'NR4k8hJfs-8'],
+  ['Lying leg raise', 'Core', 'none', 'Wp4BlxcFTkE'],
+  ['Flutter kick', 'Core', 'none', 'ZEjloSZwXqI'],
   ['Cable crunch', 'Core', 'stack', '6GMKPQVERzw'],
   ['Hanging leg raise', 'Core', 'body', 'Yrtvs-nEnk0'],
   ['Hanging knee raise', 'Core', 'body', 'O7iDA3ory-w'],
+  ['Toes-to-bar', 'Core', 'body', 'dupHeq21Jm8'],
+  ['Plank', 'Core', 'none', 'q4rDeHYMcIg'],
+  ['Side plank', 'Core', 'none', 'Oe9Tp9SvTCE'],
+  ['Hollow hold', 'Core', 'none', '4xRpGgttca8'],
+  ['Plank shoulder tap', 'Core', 'none', '8rgurWd-PB8'],
   ['Russian twist', 'Core', 'none', '99T1EfpMwPA'],
+  ['Cable woodchop', 'Core', 'stack', 'gcGNypjIQDo'],
+  ['Pallof press', 'Core', 'stack', 'HXrLaqNIkTs'],
+  ['Dumbbell side bend', 'Core', 'dumbbell', 'M0KGYdsKVPM'],
   ['Ab wheel rollout', 'Core', 'none', 'SBO5aFR09D4'],
   ['Dead bug', 'Core', 'none', '9RK9UUgKIQE'],
+  ['Bird dog', 'Core', 'none', 'ZdAHe9_HeEw'],
   ['Mountain climber', 'Core', 'none', 'kLh-uczlPLg'],
 
   ['Kettlebell swing', 'Full body', 'dumbbell', '1FjAoO5McVI'],
   ['Clean and press', 'Full body', 'bar', 'KCe8l86-alA'],
+  ['Power clean', 'Full body', 'bar', 'e8TpDdMYq4Y'],
+  ['Dumbbell snatch', 'Full body', 'dumbbell', 'xA_DpewzL7c'],
+  ['Dumbbell thruster', 'Full body', 'dumbbell', 'sLIswEpOHng'],
+  ["Farmer's carry", 'Full body', 'dumbbell', '8OtwXwrJizk'],
   ['Burpee', 'Full body', 'none', 'kMMzEzHv3Js'],
   ['Box jump', 'Full body', 'none', 'k7dmYdknbac'],
-].map(([name, muscle, equipment, video]) => ({ name, muscle, equipment, video }))
+  ['Jumping jack', 'Full body', 'none', 'uLVt6u15L98'],
+  ['High knees', 'Full body', 'none', 'sTvekaq6vOU'],
+  ['Skater jump', 'Full body', 'none', 'Xz27DudBfSs'],
+  ['Inchworm', 'Full body', 'none', 'aFkv2m9FTGs'],
+  ['Bear crawl', 'Full body', 'none', 'U3Y58Kyw7Xw'],
+].map(([name, muscle, equipment, video]) => ({ name, muscle, equipment, video, needs: NEEDS[name] }))
 
 const byName = new Map(LIBRARY.map((exercise) => [exercise.name.toLowerCase(), exercise]))
-/** The library entry for a typed name, ignoring case and outer spaces, or undefined. */
-export const findExercise = (name = '') => byName.get(name.trim().toLowerCase())
+/** The library entry for a typed name, or undefined. Ignores case, outer spaces and the curly apostrophes that phones type. */
+export const findExercise = (name = '') => byName.get(name.trim().toLowerCase().replace(/[’‘]/g, "'"))
+/** Whether a set of this exercise is counted in seconds. */
+export const isTimed = (name) => TIMED.has(findExercise(name)?.name)
+const USES = { bar: 'Barbell', dumbbell: 'Dumbbells or kettlebell', stack: 'Machine or cable', band: 'Resistance band', body: 'Pull-up bar', none: 'No equipment' }
+/** What an exercise needs, in words. */
+export const usesOf = ({ equipment, needs }) => needs ? `Bodyweight and ${needs}` : USES[equipment]
+const bodyweight = ({ equipment }) => equipment === 'none' || equipment === 'body'
+/** Ways to narrow the library down to what someone has around them: a name and a test for an exercise. */
+export const KITS = [['Any equipment', () => true], ['No equipment', (exercise) => exercise.equipment === 'none' && !exercise.needs], ['Bodyweight', bodyweight], ...[['dumbbell', 'Dumbbells'], ['band', 'Resistance band'], ['bar', 'Barbell'], ['stack', 'Machine or cable']].map(([equipment, name]) => [name, (exercise) => exercise.equipment === equipment])]
+/** How many exercises need nothing but a floor or a wall. */
+export const FREE = LIBRARY.filter(KITS.find(([name]) => name === 'No equipment')[1]).length
 export const EXERCISES = LIBRARY.map((exercise) => exercise.name)
 /** The still picture of a library exercise in `public/exercises`. */
 export const pictureOf = (name) => `${import.meta.env?.BASE_URL ?? '/'}exercises/${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.webp`

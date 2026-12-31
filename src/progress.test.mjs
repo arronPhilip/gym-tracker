@@ -68,3 +68,10 @@ test('main muscles are ranked by sets and can skip incomplete ones', () => {
   const push = session('2026-10-01', { 'Barbell bench press': [set(60, 8), set(60, 8)], 'Triceps pushdown': [set(20, 10), set(20, 10), set(20, 10)], Crunch: [set(0, 10, false)], 'My own lift': [set(1, 1)] })
   assert.deepEqual(mainMuscles(push.exercises, 4, (item) => item.completed), ['triceps', 'chest']); assert.deepEqual(mainMuscles(push.exercises), ['triceps', 'chest', 'abs']); assert.deepEqual(mainMuscles([]), [])
 })
+test('a timed exercise is measured in seconds', () => {
+  const session = (date, reps, weight = 0) => ({ date, exercises: [{ name: 'Plank', sets: [{ reps, weight, completed: true }] }] })
+  const free = exerciseDays([session('2026-10-01', 30), session('2026-10-02', 45)], 'plank')
+  assert.deepEqual(metricsFor(free, true), ['time']); assert.deepEqual(metricPoints(free, 'time').map((point) => point.value), [30, 45])
+  const loaded = exerciseDays([session('2026-10-01', 8, 10)], 'plank')
+  assert.deepEqual(metricsFor(loaded, true), ['weight', 'time']); assert.equal(loaded[0].volume, 0); assert.equal(loaded[0].estimate, null)
+})

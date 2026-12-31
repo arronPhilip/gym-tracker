@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Brand, Chart, Icon } from './components'
-import { LIBRARY, MUSCLES } from './exercises'
+import { FREE, LIBRARY, MUSCLES } from './exercises'
 import { exerciseTrend, formatNumber, listWords, localDate, records, sentence, setCount } from './lib'
 import { Load } from './Load'
 import { BAR_KG, describePlates, loadCaption, PLATES } from './load'
@@ -138,13 +138,17 @@ function TryLog() {
   </section>
 }
 
+const MOST_NAMES = 14
+/** Some exercises spread evenly over a muscle group, because a list of all of them is too long to try out. */
+const someOf = (items) => items.length <= MOST_NAMES ? items : Array.from({ length: MOST_NAMES }, (_, index) => items[Math.floor(index * items.length / MOST_NAMES)])
+
 function Library() {
   const [group, setGroup] = useState(MUSCLES[0]); const [name, setName] = useState(LIBRARY[0].name)
-  const shown = LIBRARY.filter((item) => item.muscle === group)
+  const all = LIBRARY.filter((item) => item.muscle === group), shown = someOf(all)
   function open(next) { setGroup(next); setName(LIBRARY.find((item) => item.muscle === next).name) }
   const { main, helping } = muscles(name)
   return <section className="library-tour room" aria-labelledby="library-tour">
-    <div className="library-tour-head"><h2 id="library-tour">{LIBRARY.length} exercises, each one shown in 3D.</h2><p>Turn the mannequin around, slow it down or watch a short video instead. If your exercise is missing, type its name and log it anyway.</p></div>
+    <div className="library-tour-head"><h2 id="library-tour">{LIBRARY.length} exercises, each one shown in 3D.</h2><p>Turn the mannequin around, slow it down or watch a short video instead. {FREE} of them need no equipment, so you can train at home. If your exercise is missing, type its name and log it anyway.</p></div>
     <div className="library-tour-figure">
       <Lifter name={name} floor={1.1} label={`3D mannequin showing the ${name.toLowerCase()}`} />
       <p aria-live="polite"><strong>{name}</strong><span>{sentence(listWords(main))} in red{helping.length > 0 && `, ${listWords(helping)} in a lighter shade`}.</span></p>
@@ -152,7 +156,7 @@ function Library() {
     <div className="library-tour-names">
       <div className="lift-tabs" role="group" aria-label="Muscle group">{MUSCLES.map((item) => <button type="button" key={item} aria-pressed={item === group} onClick={() => open(item)}>{item}</button>)}</div>
       <ul>{shown.map((item) => <li key={item.name}><button type="button" aria-pressed={item.name === name} aria-label={`Show ${item.name}`} onClick={() => setName(item.name)}>{item.name}</button></li>)}</ul>
-      <p>The videos play from YouTube once you are signed in.</p>
+      <p>{shown.length < all.length && `These are ${shown.length} of the ${all.length} for ${group.toLowerCase()}. `}The videos play from YouTube once you are signed in.</p>
     </div>
   </section>
 }

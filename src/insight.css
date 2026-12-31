@@ -82,7 +82,8 @@
 .starters { margin-top: 40px; scroll-margin-top: 80px; }
 .browse + .starters { margin-top: 20px; }
 .starters > h2 { font-size: 1.5rem; }
-.starters > p { color: var(--muted); max-width: 62ch; margin: 8px 0 24px; }
+.starters > p { color: var(--muted); max-width: 62ch; margin: 8px 0 18px; }
+.starters > .lift-tabs { justify-content: flex-start; margin-bottom: 24px; }
 .starters > ul > li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px clamp(32px, 6vw, 96px); padding: 28px 0; border-top: 1px solid var(--line); }
 .starter-text h3 { font-size: 1.375rem; }
 .starter-text > p { color: var(--muted); margin: 8px 0 18px; max-width: 40ch; }

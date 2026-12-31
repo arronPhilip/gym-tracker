@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { findExercise, LIBRARY } from '../exercises.js'
-import { BONES, isLoop, MANNEQUIN_NAMES, progressAt, repSeconds, solve } from './poses.js'
+import { BONES } from './kit.js'
+import { isLoop, MANNEQUIN_NAMES, progressAt, repSeconds, solve } from './poses.js'
 
 const distance = (a, b) => Math.hypot(...a.map((value, index) => value - b[index]))
 // Longer repetitions have quick parts, such as a jump, so they are looked at in smaller steps

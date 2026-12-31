@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { findExercise, pictureOf } from './exercises'
 import { equipment, platesPerSide } from './load'
 
 // Drawn to scale in millimetres: a 2.2 m bar and 450 mm plates, seen side-on.
@@ -65,11 +66,12 @@ function Stack({ id, weight }) {
   </>
 }
 
-/** A weight drawn on the equipment the exercise uses. `end` crops to one side for small sizes. Decorative: always pair it with text. */
+/** A weight drawn on the equipment the exercise uses, or a picture of the exercise when there is no weight to draw. `end` crops to one side for small sizes. Decorative: always pair it with text. */
 export function Load({ name = '', weight = 0, plates, end = false, labels = false, className = '' }) {
   const id = useId().replaceAll(':', '')
   const kind = plates ? 'bar' : equipment(name, weight)
-  if (kind === 'none') return null
+  const known = kind === 'none' && findExercise(name)
+  if (kind === 'none') return known ? <img className={`load-picture ${className}`} src={pictureOf(known.name)} alt="" width="480" height="270" loading="lazy" decoding="async" /> : null
   const wide = kind === 'bar' || kind === 'body'
   const viewBox = wide ? (end ? '1640 5 600 490' : '0 0 2260 500') : '590 0 480 248'
   return <svg className={`load ${wide ? '' : 'is-compact'} ${className}`} viewBox={viewBox} aria-hidden="true">

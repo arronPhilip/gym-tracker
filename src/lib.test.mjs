@@ -31,3 +31,14 @@ test('ticking a set gives its weight to later sets that have none', async () => 
   assert.deepEqual(tickSet([set('a', 0), set('b', 40), set('c', 0), set('d', 30), set('e', 0, true)], 'b', true).map((s) => [s.weight, s.completed]), [[0, false], [40, true], [40, false], [30, false], [0, true]])
   assert.deepEqual(tickSet([set('a', 40, true), set('b', 0)], 'a', false).map((s) => [s.weight, s.completed]), [[40, false], [0, false]])
 })
+test('timed exercises are counted in seconds, without volume or a one-rep max', async () => {
+  const { amount, nameExercise, newExercise, renameExercise } = await import('./lib.js')
+  assert.equal(amount('Plank', 40), '40 s'); assert.equal(amount('Squat', 8), '8')
+  const held = { date: '2026-10-01', exercises: [{ name: 'Wall sit', sets: [{ reps: 40, weight: 10, completed: true }] }, { name: 'Plank', sets: [{ reps: 9, weight: 5, completed: true }] }] }
+  assert.equal(volume(held), 0); assert.ok(records([held]).every((record) => !record.estimate))
+  assert.deepEqual(newExercise('Plank').sets.map((set) => set.reps), [30, 30, 30])
+  // Untouched sets follow the name while it is typed; a number someone typed stays.
+  const plank = renameExercise(newExercise('Plan'), 'Plank'); assert.ok(plank.sets.every((set) => set.reps === 30)); assert.ok(renameExercise(plank, 'Plank shoulder tap').sets.every((set) => set.reps === 10))
+  const typed = { ...newExercise('Plan'), sets: [{ id: 'a', reps: 12, weight: 0, completed: false }] }; assert.equal(renameExercise(typed, 'Plank').sets[0].reps, 12)
+  assert.equal(nameExercise(newExercise('Plan'), 'Plank', undefined).sets[0].reps, 30)
+})

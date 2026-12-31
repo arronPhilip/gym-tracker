@@ -1,25 +1,26 @@
 import { useState } from 'react'
 import { Empty, Icon } from './components'
-import { formatNumber, key, listWords } from './lib'
+import { amount, formatNumber, key, listWords } from './lib'
 import { Load } from './Load'
-import { STARTERS } from './starters'
+import { PLACES, STARTERS } from './starters'
 import { mainMuscles } from './works'
 import './insight.css'
 
-function target({ sets }) {
+function target({ name, sets }) {
   const weights = new Set(sets.map((set) => set.weight)); const reps = new Set(sets.map((set) => set.reps))
-  const count = reps.size === 1 ? `${sets.length} × ${sets[0].reps}` : `${sets.length} ${sets.length === 1 ? 'set' : 'sets'}`
+  const count = reps.size === 1 ? `${sets.length} × ${amount(name, sets[0].reps)}` : `${sets.length} ${sets.length === 1 ? 'set' : 'sets'}`
   return weights.size === 1 && sets[0].weight > 0 ? `${count} at ${formatNumber(sets[0].weight)} kg` : count
 }
 function Works({ exercises }) { const muscles = mainMuscles(exercises, 5); return muscles.length > 0 && <p className="works">Main muscles: {listWords(muscles)}</p> }
 
 function Starters({ routines, onAdd, onStart }) {
-  const [busy, setBusy] = useState(''); const [error, setError] = useState(null)
+  const [place, setPlace] = useState(PLACES[0]); const [busy, setBusy] = useState(''); const [error, setError] = useState(null)
   async function add(starter) { setBusy(starter.name); setError(null); try { await onAdd({ name: starter.name, notes: starter.notes, exercises: starter.exercises }) } catch (err) { setError({ name: starter.name, message: err.message }) } finally { setBusy('') } }
   return <section className="starters" id="starter-routines" aria-label="Starter routines">
     <h2>Starter routines</h2>
     <p>Simple, common templates with sets and reps. They are not coaching, and every weight is 0 kg until you fill in your own.</p>
-    <ul>{STARTERS.map((starter) => { const added = routines.some((routine) => key(routine.name) === key(starter.name)); return <li key={starter.name}>
+    <div className="lift-tabs" role="group" aria-label="Where you train">{PLACES.map((name) => <button type="button" key={name} aria-pressed={place === name} onClick={() => setPlace(name)}>{name}</button>)}</div>
+    <ul>{STARTERS.filter((starter) => starter.place === place).map((starter) => { const added = routines.some((routine) => key(routine.name) === key(starter.name)); return <li key={starter.name}>
       <div className="starter-text">
         <h3>{starter.name}</h3><p>{starter.about}</p>
         <div className="actions">

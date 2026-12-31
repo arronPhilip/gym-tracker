@@ -25,12 +25,12 @@ const MACHINE = /machine|cable|pulldown|pushdown|leg (press|curl|extension)|smit
 const BARBELL = /barbell|bench press|squat|deadlift|overhead press|military press|hip thrust|snatch|clean|good morning/i
 
 /** These use a barbell in another way, or another bar, so "per side on a 20 kg bar" would be wrong and no drawing fits. */
-const OTHER_BAR = new Set(['Landmine press', 'Trap bar deadlift'])
+const OTHER_BAR = new Set(['Landmine press', 'Landmine squat', 'Landmine rotation', 'Meadows row', 'Trap bar deadlift'])
 /** What to draw for a weight: 'none' when nothing fits, so that a picture of the exercise can take its place. Exercises we can't place are drawn as a weight stack, which makes no claim about plates. */
 export function equipment(name = '', weight = 0) {
   const entry = findExercise(name), known = entry?.equipment
   if (known === 'bar') return OTHER_BAR.has(entry.name) ? 'none' : 'bar'
-  if (known === 'band') return 'none'
+  if (['band', 'gear', 'cardio'].includes(known)) return 'none'
   if (!(Number(weight) > 0)) return known === 'body' ? 'body' : 'none'
   if (known) return known === 'stack' ? 'stack' : 'dumbbell'
   if (DUMBBELL.test(name)) return 'dumbbell'

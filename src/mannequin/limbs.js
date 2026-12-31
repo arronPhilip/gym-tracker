@@ -102,8 +102,9 @@ function hold(arm, at, thumbs, side) {
   return { wrist: at.clone().addScaledVector(straight, -REACH), along: straight.multiplyScalar(Math.cos(TILT)).addScaledVector(back, Math.sin(TILT)), thumb: grip, shape: SHAPES.grip }
 }
 /** Everything `place` needs for one hand: `grip` comes from grips.js, `joints` holds the points of this side of the body and `limb` is that side as poses.js works it out. */
-export function reachFor(grip, { elbow, hand }, { side, flat }) {
+export function reachFor(grip, { elbow, hand }, { side, flat, bent }) {
   const arm = new Vector3().subVectors(hand, elbow).normalize(); const thumbs = new Vector3(...grip.thumb)
+  if (bent && !grip.along) { const held = hold(new Vector3(...bent).sub(hand).negate().normalize(), hand, thumbs, side); return { ...held, arm: held.wrist.clone().sub(elbow) } }
   if (grip.rack) { const held = hold(arm, elbow.clone().addScaledVector(arm, BONES.forearm), thumbs, side), t = grip.rack; const wrist = held.wrist.clone().lerp(hand, t); return { wrist, along: held.along.lerp(new Vector3(...grip.along), t).normalize(), thumb: held.thumb.lerp(thumbs, t).normalize(), arm: wrist.clone().sub(elbow), shape: between(SHAPES.grip, SHAPES.cup, t) } }
   if (!grip.along) { const held = hold(arm, hand, thumbs, side); return { ...held, arm: held.wrist.clone().sub(elbow) } }
   const far = grip.cup ? BONES.wrist : 0.25 + (BONES.wrist - 0.25) * flat; return { wrist: elbow.clone().addScaledVector(arm, far), along: new Vector3(...grip.along), thumb: thumbs, arm, shape: grip.cup ? arm.y < -0.8 ? SHAPES.hook : SHAPES.cup : between(SHAPES.rest, grip.edge ? SHAPES.edge : SHAPES.flat, flat) }

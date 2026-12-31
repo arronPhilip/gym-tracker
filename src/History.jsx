@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Empty, Icon } from './components'
-import { amount, completedSets, formatLoad, formatNumber, listWords, setCount, volume } from './lib'
+import { completedSets, formatNumber, listWords, setCount, setWords, volume } from './lib'
 import { Calendar } from './Calendar'
 import { recordSets } from './progress'
 import { mainMuscles } from './works'
@@ -37,7 +37,7 @@ export function History({ sessions, onEdit, onRepeat, onDelete, onDeleteLegacy, 
         </button>
         {isOpen && <div className="session-details">
           {worked.length > 0 && <p className="worked">Main muscles: {listWords(worked)}</p>}
-          {session.exercises.map((exercise) => <div key={exercise.id}><h3>{exercise.name}</h3><ol>{exercise.sets.map((set) => <li key={set.id} className={set.completed ? records.has(set) ? 'is-record' : '' : 'is-missed'}>{formatLoad(set.weight)} × {amount(exercise.name, set.reps)}{!set.completed && <small>Not completed</small>}{records.has(set) && <small>Personal record</small>}</li>)}</ol></div>)}
+          {session.exercises.map((exercise) => <div key={exercise.id}><h3>{exercise.name}</h3><ol>{exercise.sets.map((set) => <li key={set.id} className={set.completed ? records.has(set) ? 'is-record' : '' : 'is-missed'}>{setWords(exercise.name, set)}{!set.completed && <small>Not completed</small>}{records.has(set) && <small>Personal record</small>}</li>)}</ol></div>)}
           {session.notes && <p>{session.notes}</p>}
           <div className="actions">{!session.legacy && <><button className="button quiet small" onClick={() => onRepeat(session)}><Icon name="turn" size={17} /> Repeat workout</button><button className="button quiet small" onClick={() => onEdit(session)}><Icon name="edit" size={17} /> Edit workout</button></>}<button className="button remove small" onClick={() => session.legacy ? onDeleteLegacy(session) : onDelete(session)}><Icon name="trash" size={17} /> {session.legacy ? 'Delete earlier log' : 'Delete workout'}</button></div>
         </div>}

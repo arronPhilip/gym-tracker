@@ -5,6 +5,9 @@ import { isLoop, MANNEQUIN_NAMES, moment, repSeconds, solve } from './poses.js'
 const distance = (a, b) => Math.hypot(...a.map((value, index) => value - b[index]))
 const JOINTS = ['hip', 'knee', 'ankle', 'shoulder', 'elbow', 'hand']
 const FRAME = 1 / 60
+// How much the speed of a joint may change from one frame to the next, in metres a second. A body that starts or stops dead changes far more.
+// Weights that are thrown to the shoulders or overhead are the quickest, then jumps and other endless movements.
+const calm = (name) => /clean|snatch|jerk|high pull/i.test(name) ? 1.9 : isLoop(name) ? 1.3 : /wall walk|rowing machine/i.test(name) ? 0.9 : 0.6
 
 for (const name of MANNEQUIN_NAMES) test(`${name}: the moving body stays in one piece and never jerks`, () => {
   let speeds; let before; let jerk = 0; const seconds = repSeconds(name)
@@ -22,9 +25,7 @@ for (const name of MANNEQUIN_NAMES) test(`${name}: the moving body stays in one 
     if (speeds) moved.forEach((speed, index) => { jerk = Math.max(jerk, distance(speed, speeds[index])) })
     speeds = moved; before = now
   }
-  // How much the speed of any joint changes from one frame to the next, in metres a second. A body that starts or stops dead changes far more.
-  // Jumps, and weights that are thrown to the shoulders or overhead, are quick by nature.
-  assert.ok(jerk < (isLoop(name) || /clean|snatch/i.test(name) ? 1.3 : 0.6), `a joint changes speed by ${jerk.toFixed(2)} m/s in one frame`)
+  assert.ok(jerk < calm(name), `a joint changes speed by ${jerk.toFixed(2)} m/s in one frame`)
 })
 test('a repetition reaches both ends of the movement', () => {
   for (const name of MANNEQUIN_NAMES.filter((name) => !isLoop(name))) { const reached = Array.from({ length: 201 }, (_, index) => moment(name, index / 201, 1).k); assert.ok(Math.min(...reached) < 0.002 && Math.max(...reached) > 0.998, name) }

@@ -2,8 +2,12 @@
 import { BONES, onToes, rad, torso, STAND, skeleton } from './kit.js'
 import { MOVES as MAIN } from './moves.js'
 import { MORE } from './moves-more.js'
+import { MACHINES } from './moves-machines.js'
+import { WEIGHTS } from './moves-weights.js'
+import { BODY_MOVES } from './moves-body.js'
+import { OTHER } from './moves-other.js'
 
-const MOVES = { ...MAIN, ...MORE }
+const MOVES = { ...MAIN, ...MORE, ...MACHINES, ...WEIGHTS, ...BODY_MOVES, ...OTHER }
 const wave = (seconds, period, start = 0) => Math.sin(seconds / period * Math.PI * 2 + start)
 /** Holds one side for a while, then moves over to the other, from -1 to 1. */
 const shifting = (seconds, period, start, hold) => Math.tanh(hold * wave(seconds, period, start))
@@ -28,13 +32,16 @@ function standing({ seconds = 0 } = {}) {
 
 const ALTERNATE = new Set(['Mountain climber', 'Flutter kick'])
 /** These swing back and forth without stopping at either end. */
-const SWINGING = new Set([...ALTERNATE, 'Bicycle crunch', 'Russian twist', 'Kettlebell swing'])
+const SWINGING = new Set([...ALTERNATE, 'Bicycle crunch', 'Russian twist', 'Kettlebell swing', 'Landmine rotation', 'Windshield wiper', 'Heel tap'])
 /** Movements that don't come back the way they went, or take longer than one lift, with their seconds. Loops run round from 0 to 1 and end where they began. */
 const LOOPS = {
-  'Walking lunge': 5, Burpee: 6, 'Box jump': 5.4, 'Archer push-up': 5.6, 'Renegade row': 5.6, 'Jump squat': 3.2, 'Banded lateral walk': 2, 'Bird dog': 7.5, 'Plank shoulder tap': 4.4,
+  'Walking lunge': 5, Burpee: 6, 'Box jump': 5.4, 'Gorilla row': 5.6, 'Kettlebell halo': 5, 'Zottman curl': 5, 'Cross-body hammer curl': 5.6, 'Clap push-up': 2.8, 'Hand-release push-up': 4.6, 'Spiderman push-up': 6.4, 'Cossack squat': 6.4, 'Jumping lunge': 3.2, 'Plank jack': 1.7, 'Up-down plank': 6.4, 'Crab walk': 1.9,
+  'Medicine ball slam': 3, 'Wall ball': 3.2, 'Medicine ball chest pass': 2.6, 'Rotational ball throw': 3, 'Tyre flip': 7, 'Tuck jump': 3.2, 'Broad jump': 4, 'Depth jump': 6.5, 'Suitcase carry': 2, 'Overhead carry': 2, 'Sandbag carry': 2, 'Battle ropes': 0.9, 'Sled push': 1.5, 'Backward sled drag': 1.6,
+  'Treadmill run': 0.82, 'Incline treadmill walk': 1.4, 'Exercise bike': 1.1, 'Air bike': 1.2, 'Elliptical trainer': 1.6, 'Stair climber': 2.2, 'Jump rope': 0.7,
+  'Archer push-up': 5.6, 'Renegade row': 5.6, 'Jump squat': 3.2, 'Banded lateral walk': 2, 'Bird dog': 7.5, 'Plank shoulder tap': 4.4,
   'Jumping jack': 1.7, 'High knees': 1.4, 'Bear crawl': 2.6, 'Skater jump': 3.6, "Farmer's carry": 2,
 }
-const SECONDS = { ...LOOPS, 'Bicycle crunch': 2.4, 'Russian twist': 2.4, 'Clean and press': 6.4, 'Push press': 4.4, 'Power clean': 6.2, 'Dumbbell snatch': 5.4, 'Dumbbell thruster': 4.2, 'Toes-to-bar': 4.6, 'V-up': 4, Inchworm: 10.5 }
+const SECONDS = { ...LOOPS, 'Bicycle crunch': 2.4, 'Russian twist': 2.4, 'Clean and press': 6.4, 'Push press': 4.4, 'Power clean': 6.2, 'Dumbbell snatch': 5.4, 'Dumbbell thruster': 4.2, 'Toes-to-bar': 4.6, 'Cuban press': 7, 'Barbell thruster': 4.4, 'Kettlebell clean and press': 5.6, 'Kettlebell snatch': 5, 'Kettlebell windmill': 5.4, 'Turkish get-up': 16, Clean: 8, 'Hang clean': 6, 'Clean and jerk': 13, Snatch: 8, 'Power snatch': 7, 'High pull': 5, 'Push jerk': 5, 'Split jerk': 7, 'Rowing machine': 3, 'Ski machine': 2.2, 'Cat-cow': 6, "World's greatest stretch": 9, 'Wrist roller': 8, 'Muscle-up': 6, 'Wall walk': 16, 'Hamstring walkout': 8, 'Windshield wiper': 4, 'Heel tap': 2.4, 'Shrimp squat': 4.4, 'Landmine rotation': 3.4, 'V-up': 4, Inchworm: 10.5 }
 export const isLoop = (name) => Object.hasOwn(LOOPS, name)
 
 export const hasMannequin = (name) => Object.hasOwn(MOVES, name)
@@ -81,7 +88,7 @@ function enliven(name, pose, { seconds, speed, push, breath }) {
     move(leaned(torso(next).waist, late), held); next.bend = (next.bend || 0) + late
     next.side = (next.side || 0) + upright * 0.005 * wave(seconds, 6.1)
   }
-  const calm = flat ? 0.4 : 1 - 0.6 * reclined; next.head = { yaw: calm * 2.2 * wave(seconds, 7.7, 0.6), nod: calm * (1.2 * wave(seconds, 5.3) - 2.6 * speed), roll: calm * 0.8 * wave(seconds, 9.1) }
+  const calm = flat ? 0.4 : 1 - 0.6 * reclined; next.head = pose.head || { yaw: calm * 2.2 * wave(seconds, 7.7, 0.6), nod: calm * (1.2 * wave(seconds, 5.3) - 2.6 * speed), roll: calm * 0.8 * wave(seconds, 9.1) }
   return next
 }
 
@@ -105,8 +112,9 @@ export function solve(name, k, life) {
     const own = { ...pose, ...(side < 0 ? pose.left : undefined) }; const flip = ([x, y, z = 0]) => [x, y, z * side]; const hip = body.hips[index], shoulder = body.shoulders[index]
     // A foot on its toes stands on the ball of the foot, which never sinks into what it stands on.
     const { ground = 0, toes = 0 } = own; const feet = [...own.feet]; if (toes < 0 && toes > -110) feet[1] = Math.max(feet[1], ground + onToes(-toes))
-    const leg = bendJoint(hip, flip(feet), BONES.thigh, BONES.shin, flip(own.knee)); const flat = Number(own.flat || 0), forearm = BONES.forearm + (BONES.wrist - BONES.forearm) * (own.single ? 1 : Math.max(flat, Number(own.rack || 0))); const arm = bendJoint(shoulder, flip(own.hands), BONES.upperArm, forearm, flip(own.elbow))
-    return { side, hip, knee: leg.joint, kneeSide: leg.side, ankle: leg.end, toes, turnout: (own.turnout ?? 8) * side, rolled: own.rolled || 0, shoulder, elbow: arm.joint, elbowSide: arm.side, hand: arm.end, flat, forearm, ground, empty: !!own.empty, short: Math.max(leg.short, arm.short) }
+    // `wrist` is for exercises that bend the wrist: it says where that is, while `hands` is still what the hand holds.
+    const leg = bendJoint(hip, flip(feet), BONES.thigh, BONES.shin, flip(own.knee)); const flat = Number(own.flat || 0), forearm = BONES.forearm + (BONES.wrist - BONES.forearm) * (own.single ? 1 : Math.max(flat, Number(own.rack || 0))); const arm = bendJoint(shoulder, flip(own.wrist || own.hands), BONES.upperArm, own.wrist ? 0.25 : forearm, flip(own.elbow))
+    return { side, hip, knee: leg.joint, kneeSide: leg.side, ankle: leg.end, toes, turnout: (own.turnout ?? 8) * side, rolled: own.rolled || 0, shoulder, elbow: arm.joint, elbowSide: arm.side, hand: own.wrist ? flip(own.hands) : arm.end, bent: own.wrist && arm.end, flat, forearm, ground, empty: !!own.empty, short: Math.max(leg.short, arm.short) }
   })
   return { ...pose, ...body, sides }
 }

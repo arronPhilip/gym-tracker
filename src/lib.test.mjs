@@ -32,8 +32,11 @@ test('ticking a set gives its weight to later sets that have none', async () => 
   assert.deepEqual(tickSet([set('a', 40, true), set('b', 0)], 'a', false).map((s) => [s.weight, s.completed]), [[40, false], [0, false]])
 })
 test('timed exercises are counted in seconds, without volume or a one-rep max', async () => {
-  const { amount, nameExercise, newExercise, renameExercise } = await import('./lib.js')
-  assert.equal(amount('Plank', 40), '40 s'); assert.equal(amount('Squat', 8), '8')
+  const { amount, nameExercise, newExercise, renameExercise, setWords } = await import('./lib.js')
+  assert.equal(amount('Plank', 40), '40 s'); assert.equal(amount('Squat', 8), '8'); assert.equal(amount('Rowing machine', 20), '20 min')
+  assert.equal(setWords('Plank', { weight: 0, reps: 40 }), 'Bodyweight × 40 s'); assert.equal(setWords('Squat', { weight: 80, reps: 8 }), '80 kg × 8'); assert.equal(setWords('Rowing machine', { weight: 0, reps: 20 }), '20 min'); assert.equal(setWords('Calf stretch', { weight: 0, reps: 30 }), '30 s')
+  assert.deepEqual(newExercise('Exercise bike').sets.map((set) => set.reps), [20]); assert.deepEqual(nameExercise(newExercise(), 'Exercise bike').sets.map((set) => set.reps), [20])
+  assert.equal(nameExercise({ ...newExercise(), sets: [{ id: 'a', reps: 12, weight: 0, completed: false }, { id: 'b', reps: 10, weight: 0, completed: false }] }, 'Exercise bike').sets.length, 2)
   const held = { date: '2026-10-01', exercises: [{ name: 'Wall sit', sets: [{ reps: 40, weight: 10, completed: true }] }, { name: 'Plank', sets: [{ reps: 9, weight: 5, completed: true }] }] }
   assert.equal(volume(held), 0); assert.ok(records([held]).every((record) => !record.estimate))
   assert.deepEqual(newExercise('Plank').sets.map((set) => set.reps), [30, 30, 30])

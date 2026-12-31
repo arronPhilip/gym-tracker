@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Icon, Modal } from './components'
 import { FREE, KITS, LIBRARY, MUSCLES, pictureOf, usesOf } from './exercises'
-import { amount, formatDate, formatLoad } from './lib'
+import { formatDate, setWords } from './lib'
 import { muscles, otherNames } from './works'
 import { Mannequin } from './mannequin/Mannequin'
 
@@ -61,7 +61,7 @@ export function ExerciseVideo({ exercise, best, action, onClose }) {
     <div className="lift-tabs demo-tabs" role="group" aria-label="Demonstration">{[['mannequin', '3D mannequin'], ['video', 'Video']].map(([value, label]) => <button type="button" key={value} aria-pressed={view === value} onClick={() => setView(value)}>{label}</button>)}</div>
     {/* YouTube refuses to play without a referrer, and the site's own policy sends none. */}
     {view === 'mannequin' ? <Mannequin name={exercise.name} /> : <iframe className="video" title={`${exercise.name} demonstration`} src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&playsinline=1&rel=0`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />}
-    <p className="video-facts">{exercise.muscle}, {usesOf(exercise).toLowerCase()}{best && <strong>Your best set: {formatLoad(best.weight)} × {amount(exercise.name, best.reps)}, {formatDate(best.date)}</strong>}</p>
+    <p className="video-facts">{exercise.muscle}, {usesOf(exercise).toLowerCase()}{best && <strong>Your best set: {setWords(exercise.name, best)}, {formatDate(best.date)}</strong>}</p>
     <div className="modal-actions"><a className="link" href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noreferrer">Open on YouTube</a>{action}</div>
   </Modal>
 }

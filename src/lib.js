@@ -1,4 +1,4 @@
-import { isTimed } from './exercises.js'
+import { isStretch, isTimed, timeOf } from './exercises.js'
 
 export const localDate = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 export const today = () => localDate(new Date())
@@ -7,13 +7,17 @@ export const key = (name) => name.trim().toLocaleLowerCase()
 export const formatNumber = (value) => new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 }).format(value)
 /** Zero means a bodyweight or unweighted exercise. */
 export const formatLoad = (weight) => weight > 0 ? `${formatNumber(weight)} kg` : 'Bodyweight'
-/** How much of an exercise a set holds: "8", or "30 s" for one that is held or kept up for a time. */
-export const amount = (name, reps) => isTimed(name) ? `${reps} s` : `${reps}`
+/** How much of an exercise a set holds: "8", "30 s" for one that is held or kept up for a time, or "20 min" on a cardio machine. */
+export const amount = (name, reps) => ({ seconds: `${reps} s`, minutes: `${reps} min` })[timeOf(name)] || `${reps}`
+/** Cardio machines and stretches, which nobody loads with a weight. */
+export const isUnloaded = (name) => timeOf(name) === 'minutes' || isStretch(name)
+/** A set in words: "80 kg × 8", "Bodyweight × 30 s", or just "20 min" for an exercise without a load. */
+export const setWords = (name, { weight, reps }) => isUnloaded(name) && !(weight > 0) ? amount(name, reps) : `${formatLoad(weight)} × ${amount(name, reps)}`
 export const formatDate = (value) => new Date(`${value}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-const usualReps = (name) => isTimed(name) ? 30 : 10
+const usualReps = (name) => ({ seconds: 30, minutes: 20 })[timeOf(name)] || 10
 export const newSet = (source = {}) => ({ id: uid(), reps: source.reps ?? 10, weight: source.weight ?? 0, completed: false })
-/** With `last`, the sets of an earlier day, the new exercise starts from those weights and reps. */
-export const newExercise = (name = '', last) => ({ id: uid(), name, sets: last?.length ? last.map(newSet) : Array.from({ length: 3 }, () => newSet({ reps: usualReps(name) })) })
+/** With `last`, the sets of an earlier day, the new exercise starts from those weights and reps. Without, from three sets, or one go on a cardio machine. */
+export const newExercise = (name = '', last) => ({ id: uid(), name, sets: last?.length ? last.map(newSet) : Array.from({ length: timeOf(name) === 'minutes' ? 1 : 3 }, () => newSet({ reps: usualReps(name) })) })
 export const newDraft = () => ({ name: 'My workout', date: today(), notes: '', duration: 0, startedAt: Date.now(), exercises: [newExercise()] })
 export const draftStorageKey = user => `gymtrack.draft.v2:${user.id}`
 export const planStorageKey = user => `torsa.calories.v1:${user.id}`
@@ -84,10 +88,10 @@ export function tickSet(sets, id, completed) {
   const at = sets.findIndex((set) => set.id === id); const { weight } = sets[at]
   return sets.map((set, index) => index === at ? { ...set, completed } : completed && index > at && !set.completed && !set.weight && weight > 0 ? { ...set, weight } : set)
 }
-/** An exercise given a name from the library. It starts from last time's sets only while nothing has been typed or ticked in it. */
-export function nameExercise(exercise, name, last) { return isUntouched(exercise) && last?.length ? { ...newExercise(name, last), id: exercise.id } : renameExercise(exercise, name) }
+/** An exercise given a name from the library. It starts from last time's sets, or one go on a cardio machine, only while nothing has been typed or ticked in it. */
+export function nameExercise(exercise, name, last) { return isUntouched(exercise) && (last?.length || timeOf(name) === 'minutes') ? { ...newExercise(name, last), id: exercise.id } : renameExercise(exercise, name) }
 const isUntouched = ({ name, sets }) => sets.every((set) => !set.completed && set.reps === usualReps(name) && set.weight === 0)
-/** An exercise given another name. Sets nobody has touched change between 10 reps and 30 seconds with it. */
+/** An exercise given another name. Sets nobody has touched change between 10 reps, 30 seconds and 20 minutes with it. */
 export function renameExercise(exercise, name) { const reps = usualReps(name); return isUntouched(exercise) && reps !== usualReps(exercise.name) ? { ...exercise, name, sets: exercise.sets.map((set) => ({ ...set, reps })) } : { ...exercise, name } }
 export function exerciseTrend(sessions, name) {
   const dates = new Map()

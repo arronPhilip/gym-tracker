@@ -58,6 +58,10 @@ export function bentArm(body, forward, out, degrees, z = 0.21, forearm = BONES.f
 }
 /** The way to the elbow that puts the forearm straight under what a hand pushes up. */
 export const under = (body, hands) => { const { shoulder } = torso(body); return [hands[0] - shoulder[0], hands[1] - BONES.forearm - shoulder[1], hands[2] - BONES.shoulderHalf] }
+/** The same for a push in any direction `way`: the elbow stays right behind the hand. */
+export const behind = (body, hands, way, forearm = BONES.forearm) => { const { shoulder } = torso(body); const long = Math.hypot(...way); return [0, 1, 2].map((i) => hands[i] - way[i] / long * forearm - (i < 2 ? shoulder[i] : BONES.shoulderHalf)) }
+/** A hand `reach` metres from the shoulder: `up` degrees above level, and `way` degrees from straight ahead (0) round to the side (90). */
+export const armTo = (body, up, way, reach = 0.6) => { const { shoulder } = torso(body); const flat = reach * Math.cos(rad(up)); return [shoulder[0] + flat * Math.cos(rad(way)), shoulder[1] + reach * Math.sin(rad(up)), BONES.shoulderHalf + flat * Math.sin(rad(way))] }
 /** Two dumbbells pushed up with the forearms upright. The upper arm goes from `low` to `high`, in degrees above level, and points `way` degrees from straight ahead to the side at both ends. */
 export function pushed(body, k, [low, high], [from, to], close = 14) {
   const { shoulder } = torso(body); const up = rad(mix(low, high, k)), way = rad(mix(from, to, k)), lean = rad(close * k); const upper = [Math.cos(up) * Math.cos(way), Math.sin(up), Math.cos(up) * Math.sin(way)].map((value) => value * BONES.upperArm)
@@ -102,6 +106,9 @@ export const grip = ([x, y, z], inner = 0.06, outer = 0.06) => link([x, y, z - i
 /** A cushion under or behind the body: from `s` metres up the spine line from the hip, `gap` metres off it. Negative gaps are in front. */
 export const along3 = ({ hip, lean }, s, gap) => { const up = along(lean); return [hip[0] + up[0] * s - up[1] * gap, hip[1] + up[1] * s + up[0] * gap, 0] }
 export const support = (body, from, to, gap = 0.145, width = 0.29) => block(along3(body, (from + to) / 2, gap), [to - from, 0.07, width], 'pad', 90 - body.lean)
+
+/** `to`, or where a limb from `from` stops short of it. */
+export const atMost = (from, to, reach = 0.6) => { const long = Math.hypot(...to.map((value, i) => value - from[i])); return mix(from, to, Math.min(1, reach / long)) }
 
 /** Runs smoothly through poses given as [time, pose], without overshooting any of them. A loop ends where it starts. With `ease` false it does not slow down at the ends, for movements that `k` already eases. */
 export function through(k, keys, loop = false, ease = true) {

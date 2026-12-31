@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Chart, Icon } from './components'
-import { isTimed } from './exercises'
-import { amount, completedSets, formatDate, formatLoad, formatNumber, key, localDate, setCount, today, volume } from './lib'
+import { timeOf } from './exercises'
+import { amount, completedSets, formatDate, formatLoad, formatNumber, isUnloaded, key, localDate, setCount, today, volume } from './lib'
 import { BodyMap } from './BodyMap'
 import { Load } from './Load'
 import { loadCaption } from './load'
@@ -32,14 +32,14 @@ export function Overview({ sessions, routines, bodyweights, personalRecords, cal
   const lift = lifts.find((item) => item.name === selection) || lifts[0]
   const latestWeight = [...bodyweights].sort((a, b) => b.date.localeCompare(a.date))[0]
   const caption = lift && loadCaption(lift.name, lift.weight)
-  const days = lift ? exerciseDays(sessions, lift.name) : []; const measure = metricsFor(days, isTimed(lift?.name))[0], metric = METRICS[measure]
+  const days = lift ? exerciseDays(sessions, lift.name) : []; const measure = metricsFor(days, timeOf(lift?.name))[0], metric = METRICS[measure]
   const start = <div className="hero-action"><button className="button primary large" onClick={draft ? onResume : onStart}>{draft ? 'Resume workout' : 'Start a workout'}</button>{draft && <small>{draft.name} is unfinished</small>}</div>
 
   return <>
     <BodyMap sessions={sessions} onFind={onFindMuscle} action={start} />
 
     {lift && <section className="hero" aria-label="Best lift">
-      <div className="hero-head"><h2>{lift.name}<span>{formatLoad(lift.weight)} <small>× {amount(lift.name, lift.reps)}</small></span></h2><p>Best set, {formatDate(lift.date)}{caption && <span>{caption}</span>}</p></div>
+      <div className="hero-head"><h2>{lift.name}<span>{isUnloaded(lift.name) && !lift.weight ? amount(lift.name, lift.reps) : <>{formatLoad(lift.weight)} <small>× {amount(lift.name, lift.reps)}</small></>}</span></h2><p>Best set, {formatDate(lift.date)}{caption && <span>{caption}</span>}</p></div>
       <div className="platform"><Load key={lift.name} name={lift.name} weight={lift.weight} labels /></div>
       {lifts.length > 1 && <div className="hero-foot"><div className="lift-tabs" role="group" aria-label="Choose a lift">{lifts.map((item) => <button key={item.name} aria-pressed={item === lift} onClick={() => setSelection(item.name)}>{item.name}</button>)}</div></div>}
     </section>}

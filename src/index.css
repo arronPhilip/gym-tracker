@@ -224,6 +224,8 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance:
 .sets { margin-top: 10px; }
 .set { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) 52px 44px; align-items: center; gap: 10px; padding: 6px 0; }
 .set.is-target { grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) 44px; }
+/* A stretch or a cardio machine has no weight to type, so its time takes the room of both. */
+.set.is-bare .field { grid-column: span 2; }
 .set-number { font-weight: 660; color: var(--muted); }
 .field { display: flex; gap: 8px; min-width: 0; }
 .field > div { position: relative; flex: 1; min-width: 0; }
@@ -473,6 +475,7 @@ dialog p { color: var(--muted); overflow-wrap: anywhere; }
   .set .icon-button { width: 36px; }
   .field input { padding: 11px 40px 11px 10px; }
   .field span { right: 9px; font-size: .875rem; }
+  .set.is-bare.is-next .field { grid-column: auto; }
   .set.is-next { grid-template-columns: minmax(0, 1fr); margin-inline: -14px; padding-inline: 14px; }
   .is-next .set-remove { right: 10px; }
   .is-next .field input { padding-left: 14px; }

@@ -1,3 +1,5 @@
+import { isStretch } from './exercises.js'
+
 // What each exercise works: the main muscles, the ones that help, then the ones that hold the body steady.
 // Helping muscles move something under load, or hold against enough of it to be trained: the grip and the lower back
 // in a heavy pull, the abs in a push-up. Steady ones only keep the position, like the hamstrings and glutes in a
@@ -26,6 +28,22 @@ const WORKS = {
   'Decline push-up': ['upper chest', 'chest, front shoulders, triceps, abs', 'obliques, glutes, quads'],
   'Archer push-up': ['chest', 'upper chest, triceps, front shoulders, abs, obliques', 'glutes, quads'],
   'Chest dip': ['chest, triceps', 'front shoulders', 'lats, mid back, forearms, abs'],
+  'Incline machine press': ['upper chest', 'chest, front shoulders, triceps', ''],
+  'Smith machine bench press': ['chest', 'upper chest, triceps, front shoulders', 'forearms'],
+  'Low-to-high cable fly': ['upper chest', 'chest, front shoulders', 'biceps, abs, obliques'],
+  'Assisted dip': ['chest, triceps', 'front shoulders', 'lats, mid back, forearms'],
+  'Barbell floor press': ['chest, triceps', 'upper chest, front shoulders', 'mid back, forearms'],
+  'Reverse-grip bench press': ['upper chest, triceps', 'chest, front shoulders', 'biceps, mid back, forearms'],
+  'Dumbbell squeeze press': ['chest', 'triceps, upper chest, front shoulders', 'mid back, forearms'],
+  'Plate squeeze press': ['chest', 'front shoulders, upper chest, triceps', 'forearms, abs'],
+  'Clap push-up': ['chest', 'upper chest, triceps, front shoulders, abs', 'obliques, glutes, quads'],
+  'Hand-release push-up': ['chest', 'upper chest, triceps, front shoulders, mid back, abs', 'obliques, glutes, quads'],
+  'One-arm push-up': ['chest, triceps', 'upper chest, front shoulders, abs, obliques', 'mid back, glutes, quads'],
+  'Spiderman push-up': ['chest', 'upper chest, triceps, front shoulders, abs, obliques, front hips', 'glutes, quads'],
+  'Pseudo planche push-up': ['chest, front shoulders', 'upper chest, triceps, abs', 'biceps, obliques, glutes, quads'],
+  'Suspension push-up': ['chest', 'upper chest, triceps, front shoulders, abs', 'obliques, mid back, glutes, quads'],
+  'Ring dip': ['chest, triceps', 'front shoulders', 'biceps, lats, mid back, forearms, abs'],
+  'Resistance band chest press': ['chest', 'upper chest, triceps, front shoulders', 'abs, obliques, glutes'],
   // Back
   'Deadlift': ['glutes, hamstrings, lower back', 'quads, inner thighs, upper traps, forearms', 'lats, mid back, abs, obliques'],
   'Rack pull': ['glutes, lower back', 'hamstrings, upper traps, forearms', 'lats, mid back, abs, obliques'],
@@ -49,6 +67,28 @@ const WORKS = {
   'Back extension': ['lower back, glutes', 'hamstrings', ''],
   'Superman': ['lower back', 'glutes, hamstrings, mid back', 'rear shoulders'],
   'Reverse snow angel': ['mid back, rear shoulders', 'lower back, lats', 'glutes'],
+  'Deficit deadlift': ['glutes, hamstrings, lower back', 'quads, inner thighs, upper traps, forearms', 'lats, mid back, abs, obliques'],
+  'Snatch-grip deadlift': ['glutes, hamstrings, lower back', 'quads, inner thighs, upper traps, mid back, forearms', 'lats, rear shoulders, abs, obliques'],
+  'Underhand barbell row': ['lats, mid back', 'biceps, rear shoulders, lower back, forearms', 'hamstrings, glutes, abs'],
+  'Seal row': ['lats, mid back', 'biceps, rear shoulders, forearms', ''],
+  'Meadows row': ['lats, mid back', 'biceps, rear shoulders, forearms', 'lower back, hamstrings, glutes, abs, obliques'],
+  'Gorilla row': ['lats, mid back', 'biceps, rear shoulders, lower back, forearms', 'hamstrings, glutes, abs, obliques'],
+  'Machine high row': ['lats, mid back', 'biceps, rear shoulders, forearms', ''],
+  'Machine pullover': ['lats', 'chest, rear shoulders, triceps', 'abs'],
+  'Single-arm lat pulldown': ['lats', 'biceps, mid back, rear shoulders, forearms', 'abs, obliques'],
+  'Reverse-grip lat pulldown': ['lats', 'biceps, mid back, rear shoulders, forearms', ''],
+  'Wide-grip cable row': ['mid back, rear shoulders', 'lats, biceps, forearms', 'lower back'],
+  'Single-arm cable row': ['lats, mid back', 'biceps, rear shoulders, forearms', 'abs, obliques, lower back'],
+  'Assisted pull-up': ['lats', 'biceps, mid back, rear shoulders, forearms', ''],
+  'Machine back extension': ['lower back', 'glutes', 'hamstrings'],
+  'Reverse hyperextension': ['glutes', 'hamstrings, lower back', ''],
+  'Neutral-grip pull-up': ['lats', 'biceps, forearms, mid back, rear shoulders', 'abs, obliques'],
+  'Muscle-up': ['lats, triceps', 'chest, front shoulders, biceps, mid back, forearms, abs', 'rear shoulders, obliques'],
+  'Dead hang': ['forearms', 'lats', 'mid back, upper traps, abs'],
+  'Suspension row': ['mid back, lats', 'biceps, rear shoulders, forearms', 'glutes, hamstrings, lower back, abs'],
+  'Prone Y raise': ['mid back', 'rear shoulders, side shoulders', 'lower back, glutes'],
+  'Resistance band lat pulldown': ['lats', 'biceps, mid back, rear shoulders, forearms', 'abs'],
+  'Band-assisted pull-up': ['lats', 'biceps, mid back, rear shoulders, forearms', 'abs, obliques'],
   // Shoulders
   'Overhead press': ['front shoulders, side shoulders', 'triceps, upper traps, upper chest', 'abs, obliques, lower back, glutes'],
   'Push press': ['front shoulders, side shoulders', 'triceps, quads, glutes, inner thighs, upper traps, upper chest', 'abs, obliques, lower back'],
@@ -68,6 +108,27 @@ const WORKS = {
   'Band pull-apart': ['rear shoulders, mid back', 'side shoulders', 'forearms, abs'],
   'Pike push-up': ['front shoulders', 'triceps, side shoulders, upper traps, upper chest', 'abs, quads'],
   'Handstand push-up': ['front shoulders, triceps', 'side shoulders, upper traps', 'abs, obliques, glutes'],
+  'Seated barbell press': ['front shoulders, side shoulders', 'triceps, upper traps, upper chest', ''],
+  'Z press': ['front shoulders, side shoulders', 'triceps, upper traps, upper chest, abs', 'lower back, obliques, front hips'],
+  'Cuban press': ['rear shoulders, side shoulders', 'front shoulders, upper traps, mid back, triceps', 'forearms, abs'],
+  'Plate front raise': ['front shoulders', 'side shoulders, upper chest', 'forearms, abs, lower back'],
+  'Incline Y raise': ['mid back', 'side shoulders, rear shoulders, upper traps', 'forearms'],
+  'Side-lying external rotation': ['rear shoulders', 'mid back', 'forearms'],
+  'Kettlebell halo': ['front shoulders, side shoulders', 'rear shoulders, upper traps, triceps', 'abs, obliques, forearms'],
+  'Smith machine shoulder press': ['front shoulders, side shoulders', 'triceps, upper traps, upper chest', ''],
+  'Machine lateral raise': ['side shoulders', 'front shoulders, rear shoulders, upper traps', ''],
+  'Reverse pec deck': ['rear shoulders', 'mid back, side shoulders', ''],
+  'Cable rear delt fly': ['rear shoulders', 'mid back, side shoulders', 'triceps, abs'],
+  'Cable front raise': ['front shoulders', 'side shoulders, upper chest', 'forearms, abs'],
+  'Cable external rotation': ['rear shoulders', 'mid back', 'forearms, abs'],
+  'Cable internal rotation': ['chest, lats', 'front shoulders', 'forearms, abs'],
+  'Resistance band lateral raise': ['side shoulders', 'front shoulders, rear shoulders, upper traps', 'forearms'],
+  'Resistance band face pull': ['rear shoulders, mid back', 'side shoulders, biceps', 'forearms, abs, glutes'],
+  'Handstand hold': ['front shoulders', 'side shoulders, upper traps, triceps', 'abs, obliques, glutes, forearms'],
+  'Wall walk': ['front shoulders', 'triceps, side shoulders, upper traps, abs', 'chest, obliques, quads, glutes'],
+  'Wall angel': ['mid back', 'rear shoulders, side shoulders', 'abs'],
+  'Neck curl': ['neck', '', 'abs'],
+  'Neck extension': ['neck, upper traps', '', 'mid back'],
   // Arms
   'Biceps curl': ['biceps', 'forearms', 'front shoulders, abs'],
   'Barbell curl': ['biceps', 'forearms', 'front shoulders, abs, lower back'],
@@ -89,6 +150,25 @@ const WORKS = {
   'Bench dip': ['triceps', 'chest, front shoulders', 'mid back'],
   'Diamond push-up': ['triceps', 'chest, upper chest, front shoulders, abs', 'obliques, glutes, quads'],
   'Bodyweight triceps extension': ['triceps', 'abs', 'obliques, glutes, forearms'],
+  'Drag curl': ['biceps', 'forearms, rear shoulders', 'abs, lower back'],
+  'Spider curl': ['biceps', 'forearms', 'front shoulders'],
+  'Zottman curl': ['biceps, forearms', '', 'front shoulders, abs'],
+  'Cross-body hammer curl': ['biceps, forearms', '', 'front shoulders, abs'],
+  'Machine biceps curl': ['biceps', 'forearms', ''],
+  'Bayesian curl': ['biceps', 'forearms', 'front shoulders, abs'],
+  'High cable curl': ['biceps', 'forearms', 'side shoulders, abs'],
+  'Machine triceps extension': ['triceps', '', 'forearms'],
+  'Machine dip': ['triceps', 'chest, front shoulders', 'forearms'],
+  'Rope pushdown': ['triceps', '', 'lats, forearms, abs'],
+  'Cross-body cable triceps extension': ['triceps', '', 'rear shoulders, forearms, abs'],
+  'Cable triceps kickback': ['triceps', 'rear shoulders', 'lower back, hamstrings, glutes'],
+  'JM press': ['triceps', 'chest, front shoulders', 'forearms'],
+  'Tate press': ['triceps', '', 'chest, front shoulders, forearms'],
+  'Resistance band pushdown': ['triceps', '', 'lats, forearms, abs'],
+  'Wrist curl': ['forearms', '', ''],
+  'Reverse wrist curl': ['forearms', '', ''],
+  'Wrist roller': ['forearms', 'front shoulders', 'abs'],
+  'Plate pinch': ['forearms', 'upper traps', 'abs'],
   // Legs
   'Squat': ['quads, glutes', 'inner thighs, lower back', 'hamstrings, calves, abs, obliques'],
   'Front squat': ['quads', 'glutes, inner thighs, lower back', 'mid back, front shoulders, abs, hamstrings, calves'],
@@ -132,6 +212,40 @@ const WORKS = {
   'Seated calf raise': ['calves', '', ''],
   'Bodyweight calf raise': ['calves', '', ''],
   'Single-leg calf raise': ['calves', '', 'side hips'],
+  'Stiff-leg deadlift': ['hamstrings, glutes', 'lower back, inner thighs, forearms', 'upper traps, mid back, lats, abs, calves'],
+  'Box squat': ['quads, glutes', 'inner thighs, lower back, hamstrings', 'calves, abs, obliques'],
+  'Zercher squat': ['quads, glutes', 'inner thighs, lower back, mid back, biceps', 'abs, hamstrings, calves, forearms'],
+  'Overhead squat': ['quads, glutes', 'inner thighs, lower back, front shoulders, side shoulders, upper traps', 'mid back, triceps, abs, obliques, hamstrings, calves'],
+  'Landmine squat': ['quads, glutes', 'inner thighs', 'lower back, abs, front shoulders, forearms, hamstrings, calves'],
+  'Barbell lunge': ['quads, glutes', 'hamstrings, inner thighs', 'side hips, lower back, abs, obliques, calves'],
+  'Dumbbell squat': ['quads, glutes', 'inner thighs, forearms', 'lower back, upper traps, hamstrings, calves, abs'],
+  'Smith machine squat': ['quads, glutes', 'inner thighs', 'lower back, hamstrings, calves, abs'],
+  'Pendulum squat': ['quads', 'glutes, inner thighs', 'hamstrings, calves'],
+  'Belt squat': ['quads, glutes', 'inner thighs', 'side hips, hamstrings, calves'],
+  'Single-leg press': ['quads', 'glutes, inner thighs', 'side hips, hamstrings, calves'],
+  'Hip thrust machine': ['glutes', 'hamstrings, quads, inner thighs', 'abs'],
+  'Glute kickback machine': ['glutes', 'hamstrings, quads', 'lower back, abs'],
+  'Cable hip abduction': ['side hips', 'glutes', 'abs, obliques'],
+  'Cable hip adduction': ['inner thighs', '', 'side hips, abs, obliques'],
+  'Standing leg curl': ['hamstrings', 'calves', 'glutes'],
+  'Glute-ham raise': ['hamstrings', 'glutes, calves', 'lower back, abs'],
+  'Standing calf raise machine': ['calves', '', 'quads, lower back, abs'],
+  'Calf press': ['calves', '', 'quads'],
+  'Cossack squat': ['quads, glutes, inner thighs', 'side hips, hamstrings', 'lower back, abs, calves'],
+  'Shrimp squat': ['quads, glutes', 'hamstrings, inner thighs, side hips', 'abs, lower back, calves'],
+  'Sissy squat': ['quads', '', 'abs, front hips, calves'],
+  'Reverse Nordic curl': ['quads', 'front hips', 'abs'],
+  'Jumping lunge': ['quads, glutes', 'hamstrings, inner thighs, calves', 'side hips, abs'],
+  'Frog pump': ['glutes', 'side hips', 'hamstrings, abs'],
+  'Clamshell': ['side hips', 'glutes', 'obliques'],
+  'Side-lying leg raise': ['side hips', 'glutes', 'obliques, quads'],
+  'Hip hitch': ['side hips', 'obliques', 'glutes, abs'],
+  'Copenhagen plank': ['inner thighs', 'obliques, abs', 'side shoulders, side hips, glutes'],
+  'Hamstring walkout': ['hamstrings, glutes', 'lower back', 'calves, abs'],
+  'Stability ball leg curl': ['hamstrings', 'glutes, calves', 'lower back, abs, obliques'],
+  'Tibialis raise': ['shins', '', 'quads'],
+  'Resistance band squat': ['quads, glutes', 'inner thighs', 'side shoulders, lower back, abs, hamstrings, calves'],
+  'Resistance band good morning': ['hamstrings, glutes', 'lower back, inner thighs', 'mid back, abs, calves'],
   // Core
   'Crunch': ['abs', 'obliques', ''],
   'Bicycle crunch': ['abs, obliques', 'front hips', 'quads'],
@@ -158,6 +272,23 @@ const WORKS = {
   'Dead bug': ['abs', 'obliques, front hips', ''],
   'Bird dog': ['lower back, abs', 'glutes, rear shoulders', 'hamstrings, side hips, obliques, front shoulders'],
   'Mountain climber': ['abs', 'obliques, front hips, quads', 'front shoulders, chest, triceps, glutes'],
+  'Machine crunch': ['abs', 'obliques', ''],
+  'Torso rotation machine': ['obliques', 'abs', 'lower back'],
+  "Captain's chair knee raise": ['abs', 'front hips, obliques', 'triceps, lats'],
+  'Low-to-high woodchop': ['obliques', 'abs, front shoulders', 'lower back, glutes, quads'],
+  'Landmine rotation': ['obliques', 'abs, front shoulders', 'lower back, glutes, forearms'],
+  'Kettlebell windmill': ['obliques', 'side shoulders, hamstrings, glutes', 'front shoulders, triceps, abs, lower back, side hips'],
+  'Suitcase carry': ['obliques', 'forearms, upper traps, abs, lower back', 'side hips, glutes, quads, calves'],
+  'L-sit': ['abs, front hips', 'triceps, quads', 'lats, front shoulders, forearms'],
+  'Dragon flag': ['abs', 'obliques, lats, front hips', 'glutes, quads, triceps'],
+  'Windshield wiper': ['obliques', 'abs, front hips', 'inner thighs, quads'],
+  'Reverse plank': ['glutes, lower back', 'hamstrings, rear shoulders, triceps', 'mid back, calves'],
+  'Bear plank': ['abs', 'quads, obliques, front shoulders', 'triceps, chest, glutes'],
+  'Side plank dip': ['obliques', 'abs, side hips', 'side shoulders, lower back, glutes'],
+  'Plank jack': ['abs', 'obliques, side hips, inner thighs, calves', 'front shoulders, chest, triceps, glutes'],
+  'Up-down plank': ['abs, triceps', 'obliques, chest, front shoulders', 'glutes, quads'],
+  'Heel tap': ['obliques', 'abs', ''],
+  'Suspension fallout': ['abs', 'lats, obliques', 'front shoulders, chest, triceps, glutes'],
   // Full body
   'Kettlebell swing': ['glutes, hamstrings', 'lower back, quads, inner thighs, forearms', 'side hips, abs, obliques, upper traps'],
   'Clean and press': ['glutes, hamstrings, front shoulders', 'quads, inner thighs, lower back, upper traps, side shoulders, triceps, forearms', 'mid back, abs, obliques, calves'],
@@ -172,13 +303,70 @@ const WORKS = {
   'Skater jump': ['glutes, quads', 'side hips, inner thighs, calves', 'hamstrings, lower back, abs'],
   'Inchworm': ['abs, front shoulders', 'hamstrings, chest, triceps', 'obliques, lower back, quads'],
   'Bear crawl': ['front shoulders, abs', 'quads, triceps, chest, front hips, obliques', 'glutes, lower back, calves'],
+  'Barbell thruster': ['quads, glutes, front shoulders', 'side shoulders, triceps, inner thighs, upper traps', 'lower back, mid back, abs, hamstrings, calves'],
+  'Clean': ['quads, glutes, upper traps', 'hamstrings, inner thighs, lower back, forearms, front shoulders', 'mid back, abs, obliques, calves'],
+  'Hang clean': ['glutes, hamstrings, upper traps', 'quads, inner thighs, lower back, forearms, front shoulders', 'mid back, abs, obliques, calves'],
+  'Clean and jerk': ['quads, glutes, front shoulders', 'hamstrings, inner thighs, lower back, upper traps, side shoulders, triceps, forearms', 'mid back, abs, obliques, calves'],
+  'Snatch': ['quads, glutes, upper traps', 'hamstrings, inner thighs, lower back, front shoulders, side shoulders, forearms', 'mid back, triceps, abs, obliques, calves'],
+  'Power snatch': ['glutes, hamstrings, upper traps', 'quads, inner thighs, lower back, front shoulders, side shoulders, forearms', 'mid back, triceps, abs, obliques, calves'],
+  'High pull': ['glutes, hamstrings, upper traps', 'quads, inner thighs, lower back, side shoulders, forearms', 'mid back, abs, calves'],
+  'Push jerk': ['front shoulders, quads', 'side shoulders, triceps, glutes, inner thighs, upper traps, calves', 'abs, obliques, lower back'],
+  'Split jerk': ['front shoulders, quads', 'side shoulders, triceps, glutes, inner thighs, upper traps, calves', 'hamstrings, abs, obliques, lower back'],
+  'Kettlebell clean and press': ['glutes, hamstrings, front shoulders', 'side shoulders, triceps, quads, lower back, upper traps, forearms', 'abs, obliques, mid back'],
+  'Kettlebell snatch': ['glutes, hamstrings', 'front shoulders, side shoulders, quads, lower back, upper traps, forearms', 'triceps, abs, obliques, mid back'],
+  'Turkish get-up': ['front shoulders, abs', 'side shoulders, triceps, obliques, glutes, quads', 'side hips, hamstrings, mid back, forearms'],
+  'Overhead carry': ['front shoulders, side shoulders', 'upper traps, triceps, abs, obliques', 'forearms, lower back, glutes, quads, calves'],
+  'Sandbag carry': ['mid back, glutes', 'biceps, forearms, quads, lower back, abs', 'obliques, side hips, hamstrings, calves'],
+  'Medicine ball slam': ['abs, lats', 'triceps, front shoulders, glutes, quads', 'obliques, lower back, calves, hamstrings'],
+  'Wall ball': ['quads, glutes, front shoulders', 'triceps, side shoulders, inner thighs', 'lower back, abs, hamstrings, calves'],
+  'Medicine ball chest pass': ['chest, triceps', 'front shoulders, upper chest', 'abs, glutes'],
+  'Rotational ball throw': ['obliques, glutes', 'abs, front shoulders, chest, quads', 'triceps, side hips, calves'],
+  'Battle ropes': ['front shoulders', 'side shoulders, forearms, abs, triceps, lats', 'lower back, glutes, quads'],
+  'Sled push': ['quads, glutes', 'calves, hamstrings, chest, triceps, front shoulders', 'abs, lower back'],
+  'Backward sled drag': ['quads', 'calves, forearms, mid back', 'glutes, lats, lower back, abs'],
+  'Tyre flip': ['glutes, hamstrings, quads', 'lower back, upper traps, chest, triceps, biceps, forearms', 'mid back, abs, calves'],
+  'Tuck jump': ['quads, glutes', 'calves, front hips, abs', 'hamstrings, inner thighs, lower back'],
+  'Broad jump': ['glutes, quads', 'hamstrings, calves, inner thighs', 'front shoulders, lower back, abs'],
+  'Depth jump': ['quads, glutes', 'calves, hamstrings, inner thighs', 'lower back, abs'],
+  'Crab walk': ['triceps, glutes', 'hamstrings, rear shoulders, abs', 'mid back, quads, forearms'],
+  // Cardio
+  'Treadmill run': ['quads, calves', 'hamstrings, glutes, front hips', 'abs, side hips'],
+  'Incline treadmill walk': ['glutes, calves', 'hamstrings, quads', 'side hips, abs'],
+  'Exercise bike': ['quads', 'glutes, hamstrings, calves, front hips', ''],
+  'Air bike': ['quads', 'glutes, hamstrings, front shoulders, mid back, triceps, biceps', 'abs, calves'],
+  'Rowing machine': ['quads, mid back, lats', 'glutes, hamstrings, biceps, rear shoulders, lower back, forearms', 'abs, calves'],
+  'Elliptical trainer': ['quads, glutes', 'hamstrings, calves, mid back, chest', 'abs, biceps, triceps'],
+  'Stair climber': ['glutes, quads', 'calves, hamstrings', 'side hips, abs'],
+  'Ski machine': ['lats, abs', 'triceps, glutes, rear shoulders, forearms', 'hamstrings, quads, lower back'],
+  'Jump rope': ['calves', 'quads, forearms', 'abs, glutes, side shoulders'],
+  // Stretches: the muscles that get longer. They don't count as sets.
+  'Calf stretch': ['calves', '', ''],
+  'Hamstring stretch': ['hamstrings', '', ''],
+  'Quad stretch': ['quads', '', ''],
+  'Hip flexor stretch': ['front hips', 'quads', ''],
+  'Figure-four stretch': ['glutes', 'side hips', ''],
+  'Butterfly stretch': ['inner thighs', '', ''],
+  'Knee-to-chest stretch': ['glutes, lower back', '', ''],
+  'Lying spinal twist': ['lower back, glutes', 'obliques, side hips', ''],
+  'Doorway chest stretch': ['chest', 'front shoulders, biceps', ''],
+  'Cross-body shoulder stretch': ['rear shoulders', 'mid back', ''],
+  'Overhead triceps stretch': ['triceps', 'lats', ''],
+  'Neck stretch': ['upper traps, neck', '', ''],
+  "Child's pose": ['lats, lower back', 'glutes', ''],
+  'Cat-cow': ['lower back, abs', 'mid back', ''],
+  'Cobra stretch': ['abs', 'front hips', ''],
+  'Downward dog': ['hamstrings, calves', 'lats', ''],
+  "World's greatest stretch": ['front hips, hamstrings', 'inner thighs, glutes, mid back', ''],
 }
 /** Every muscle the app counts, from the top of the body down. */
-export const BODY = ['upper traps', 'front shoulders', 'side shoulders', 'rear shoulders', 'upper chest', 'chest', 'mid back', 'lats', 'lower back', 'biceps', 'triceps', 'forearms', 'abs', 'obliques', 'front hips', 'side hips', 'glutes', 'quads', 'inner thighs', 'hamstrings', 'calves']
+export const BODY = ['neck', 'upper traps', 'front shoulders', 'side shoulders', 'rear shoulders', 'upper chest', 'chest', 'mid back', 'lats', 'lower back', 'biceps', 'triceps', 'forearms', 'abs', 'obliques', 'front hips', 'side hips', 'glutes', 'quads', 'inner thighs', 'hamstrings', 'calves', 'shins']
 const words = (text) => text.split(', ').filter(Boolean)
 const byName = new Map(Object.entries(WORKS).map(([name, [main, helping, steady]]) => [name.toLowerCase(), { main: words(main), helping: words(helping), steady: words(steady) }]))
 // Common ways to write a library exercise. Only the muscles are shared: records still go by the exact name.
-const ALIASES = { 'bench press': 'barbell bench press', 'incline bench press': 'incline barbell bench press', bench: 'barbell bench press', 'back squat': 'squat', 'barbell squat': 'squat', 'barbell deadlift': 'deadlift', 'conventional deadlift': 'deadlift', rdl: 'romanian deadlift', 'military press': 'overhead press', 'shoulder press': 'overhead press', 'barbell overhead press': 'overhead press', 'dumbbell curl': 'biceps curl', 'bicep curl': 'biceps curl', 'dumbbell biceps curl': 'biceps curl', 'bent-over row': 'barbell row', 'bent over row': 'barbell row', 'tricep pushdown': 'triceps pushdown', 'dumbbell lateral raise': 'lateral raise', 'lat pull-down': 'lat pulldown', 'lat pull down': 'lat pulldown', 'pull up': 'pull-up', pullup: 'pull-up', 'chin up': 'chin-up', chinup: 'chin-up', 'push up': 'push-up', pushup: 'push-up', 'kneeling push-up': 'knee push-up', 'close-grip push-up': 'diamond push-up', hspu: 'handstand push-up', 'air squat': 'bodyweight squat', 'squat jump': 'jump squat', lunge: 'forward lunge', 'bodyweight lunge': 'forward lunge', 'lateral lunge': 'side lunge', 'hex bar deadlift': 'trap bar deadlift', 'nordic hamstring curl': 'nordic curl', 'leg raise': 'lying leg raise', 'toes to bar': 'toes-to-bar', situp: 'sit-up', 'sit up': 'sit-up', 'star jump': 'jumping jack', 'farmer walk': "farmer's carry", "farmer's walk": "farmer's carry", 'farmers walk': "farmer's carry", 'farmers carry': "farmer's carry", 'band row': 'resistance band row', 'band curl': 'resistance band curl', 'tricep kickback': 'triceps kickback', 'dumbbell rdl': 'dumbbell romanian deadlift', 'single-leg rdl': 'single-leg romanian deadlift', woodchop: 'cable woodchop', 'cable kickback': 'cable glute kickback', 'press-up': 'push-up', 'press up': 'push-up', 'knee press-up': 'knee push-up', 'incline press-up': 'incline push-up', 'decline press-up': 'decline push-up', 'wide press-up': 'wide push-up', 'diamond press-up': 'diamond push-up', 'archer press-up': 'archer push-up', 'pike press-up': 'pike push-up', 'handstand press-up': 'handstand push-up', 'body weight squat': 'bodyweight squat', 'tricep dip': 'bench dip', 'triceps dip': 'bench dip', 'chair dip': 'bench dip', 'kb swing': 'kettlebell swing', 'banded row': 'resistance band row' }
+const ALIASES = { 'bench press': 'barbell bench press', 'incline bench press': 'incline barbell bench press', bench: 'barbell bench press', 'back squat': 'squat', 'barbell squat': 'squat', 'barbell deadlift': 'deadlift', 'conventional deadlift': 'deadlift', rdl: 'romanian deadlift', 'military press': 'overhead press', 'shoulder press': 'overhead press', 'barbell overhead press': 'overhead press', 'dumbbell curl': 'biceps curl', 'bicep curl': 'biceps curl', 'dumbbell biceps curl': 'biceps curl', 'bent-over row': 'barbell row', 'bent over row': 'barbell row', 'tricep pushdown': 'triceps pushdown', 'dumbbell lateral raise': 'lateral raise', 'lat pull-down': 'lat pulldown', 'lat pull down': 'lat pulldown', 'pull up': 'pull-up', pullup: 'pull-up', 'chin up': 'chin-up', chinup: 'chin-up', 'push up': 'push-up', pushup: 'push-up', 'kneeling push-up': 'knee push-up', 'close-grip push-up': 'diamond push-up', hspu: 'handstand push-up', 'air squat': 'bodyweight squat', 'squat jump': 'jump squat', lunge: 'forward lunge', 'bodyweight lunge': 'forward lunge', 'lateral lunge': 'side lunge', 'hex bar deadlift': 'trap bar deadlift', 'nordic hamstring curl': 'nordic curl', 'leg raise': 'lying leg raise', 'toes to bar': 'toes-to-bar', situp: 'sit-up', 'sit up': 'sit-up', 'star jump': 'jumping jack', 'farmer walk': "farmer's carry", "farmer's walk": "farmer's carry", 'farmers walk': "farmer's carry", 'farmers carry': "farmer's carry", 'band row': 'resistance band row', 'band curl': 'resistance band curl', 'tricep kickback': 'triceps kickback', 'dumbbell rdl': 'dumbbell romanian deadlift', 'single-leg rdl': 'single-leg romanian deadlift', woodchop: 'cable woodchop', 'cable kickback': 'cable glute kickback', 'press-up': 'push-up', 'press up': 'push-up', 'knee press-up': 'knee push-up', 'incline press-up': 'incline push-up', 'decline press-up': 'decline push-up', 'wide press-up': 'wide push-up', 'diamond press-up': 'diamond push-up', 'archer press-up': 'archer push-up', 'pike press-up': 'pike push-up', 'handstand press-up': 'handstand push-up', 'body weight squat': 'bodyweight squat', 'tricep dip': 'bench dip', 'triceps dip': 'bench dip', 'chair dip': 'bench dip', 'kb swing': 'kettlebell swing', 'banded row': 'resistance band row',
+  'cable crossover': 'cable fly', 'pec deck': 'machine chest fly', 'reverse fly machine': 'reverse pec deck', 'smith squat': 'smith machine squat', 'stiff-legged deadlift': 'stiff-leg deadlift', 'glute ham raise': 'glute-ham raise', 'reverse hyper': 'reverse hyperextension', 'tib raise': 'tibialis raise',
+  'trx row': 'suspension row', 'trx push-up': 'suspension push-up', 'trx fallout': 'suspension fallout', 'clapping push-up': 'clap push-up', 'clap press-up': 'clap push-up', 'one-arm press-up': 'one-arm push-up', 'banded squat': 'resistance band squat', 'plank up-down': 'up-down plank', tgu: 'turkish get-up', windmill: 'kettlebell windmill', 'tire flip': 'tyre flip', 'ball slam': 'medicine ball slam', 'sled drag backwards': 'backward sled drag',
+  treadmill: 'treadmill run', running: 'treadmill run', 'incline walk': 'incline treadmill walk', 'stationary bike': 'exercise bike', 'spin bike': 'exercise bike', cycling: 'exercise bike', 'assault bike': 'air bike', rowing: 'rowing machine', rower: 'rowing machine', 'cross trainer': 'elliptical trainer', stairmaster: 'stair climber', skierg: 'ski machine', skipping: 'jump rope', 'skipping rope': 'jump rope', 'pigeon stretch': 'figure-four stretch', 'cat cow': 'cat-cow', 'up dog': 'cobra stretch', 'down dog': 'downward dog' }
 /** Other names of an exercise, so that a search for "press-up" finds the push-up. */
 export const otherNames = (name) => Object.keys(ALIASES).filter((other) => ALIASES[other] === name.toLowerCase())
 /** The muscles an exercise works, as `{ main, helping, steady }` lists of names. A name the app doesn't know has none. */
@@ -187,10 +375,11 @@ export function muscles(name = '') {
   for (const text of [plain, single]) { const found = byName.get(text) || byName.get(ALIASES[text]); if (found) return found }
   return { main: [], helping: [], steady: [] }
 }
-/** Completed sets per muscle in sessions from `from` to `to`, both included. A main muscle counts a whole set, a helping one half, and one that only holds the body steady nothing. */
+/** Completed sets per muscle in sessions from `from` to `to`, both included. A main muscle counts a whole set, a helping one half, and one that only holds the body steady nothing. Stretches don't count. */
 export function muscleSets(sessions, from = '', to = '9999') {
   const totals = Object.fromEntries(BODY.map((muscle) => [muscle, 0]))
   for (const session of sessions) if (session.date >= from && session.date <= to) for (const exercise of session.exercises) {
+    if (isStretch(exercise.name)) continue
     const sets = exercise.sets.filter((set) => set.completed).length; const { main, helping } = muscles(exercise.name)
     for (const muscle of main) totals[muscle] += sets
     for (const muscle of helping) totals[muscle] += sets / 2
@@ -201,11 +390,11 @@ export function muscleSets(sessions, from = '', to = '9999') {
 export const FULL_WEEK = 10
 /** How red each muscle is on the body, from 0 to 1. Even half a set is visible. */
 export const levelsFor = (totals, full) => Object.fromEntries(Object.entries(totals).map(([muscle, sets]) => [muscle, sets ? 0.16 + 0.84 * Math.min(1, sets / full) : 0]))
-/** The main muscles of a list of exercises, the ones with the most sets first. `counts` says which sets to count. */
+/** The main muscles that a list of exercises trains, the ones with the most sets first. `counts` says which sets to count. */
 export function mainMuscles(exercises, limit = 4, counts = () => true) {
   const totals = new Map()
   for (const exercise of exercises) {
-    const sets = exercise.sets.filter(counts).length
+    const sets = isStretch(exercise.name) ? 0 : exercise.sets.filter(counts).length
     if (sets) for (const muscle of muscles(exercise.name).main) totals.set(muscle, (totals.get(muscle) || 0) + sets)
   }
   return [...totals].sort((a, b) => b[1] - a[1] || BODY.indexOf(a[0]) - BODY.indexOf(b[0])).slice(0, limit).map(([muscle]) => muscle)

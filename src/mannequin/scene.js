@@ -101,15 +101,16 @@ export function buildFigure(name = '', { floor: platform = 2.1, head: worn, limb
   const rod = (radius, length, surface, parent) => { const mesh = make(new CylinderGeometry(radius, radius, length, 28), surface, parent); mesh.rotation.x = Math.PI / 2; return mesh }
   const first = solve(name, 0); const held = new Group(); world.add(held)
   if (first.bar) {
-    rod(0.014, 1.5, steel, held); const heavy = /squat|deadlift|rack pull|thrust|good morning|calf|shrug/i.test(name) && !/front/i.test(name)
+    rod(0.014, 1.5, steel, held); const heavy = /squat|deadlift|rack pull|thrust|good morning|calf|shrug/i.test(name) && !/front|overhead|thruster/i.test(name)
     const plates = platesPerSide(/curl|skull|upright/i.test(name) ? 0 : heavy ? 110 : 60).plates.filter((plate) => PLATE[plate])
     for (const side of [1, -1]) { rod(0.025, 0.36, steel, held).position.z = side * 0.88; let z = 0.7; for (const plate of plates) { const [color, radius, width] = PLATE[plate]; const disc = rod(radius, width, material(color, 0.55), held); disc.position.z = side * (z + width / 2); rod(0.07, width + 0.008, steel, held).position.z = side * (z + width / 2); z += width + 0.006 } if (!plates.length) for (const [radius, width] of [[0.13, 0.034]]) rod(radius, width, material('#1f9353', 0.55), held).position.z = side * (z + width / 2) }
   }
   if (first.handle) { const wide = first.handle[2]; rod(0.014, wide * 2, steel, held) }
   const dumbbell = (parent) => { rod(0.014, 0.14, steel, parent); for (const z of [-0.1, 0.1]) { const end = rod(0.052, 0.075, rubber, parent); end.position.z = z; const cap = rod(0.036, 0.079, steel, parent); cap.position.z = z } }
-  const bells = sides.map((_, index) => { const group = new Group(); world.add(group); if (first.dumbbells && !first.sides[index].empty) dumbbell(group); return group })
+  const kettle = (parent) => { const body = make(new SphereGeometry(0.095, 32, 24), rubber, parent); body.position.y = -0.15; const arch = rod(0.013, 0.18, steel, parent); arch.position.y = 0; for (const z of [-0.08, 0.08]) { const post = make(new CylinderGeometry(0.013, 0.016, 0.1, 16), steel, parent); post.position.set(0, -0.045, z) } }
+  const bells = sides.map((_, index) => { const group = new Group(); world.add(group); if (first.dumbbells && !first.sides[index].empty) (first.kettle ? kettle : dumbbell)(group); return group })
   if (first.single) dumbbell(held)
-  if (first.kettlebell) { const body = make(new SphereGeometry(0.095, 32, 24), rubber, held); body.position.y = -0.15; const arch = rod(0.013, 0.18, steel, held); arch.position.y = 0; for (const z of [-0.08, 0.08]) { const post = make(new CylinderGeometry(0.013, 0.016, 0.1, 16), steel, held); post.position.set(0, -0.045, z) } }
+  if (first.kettlebell) kettle(held)
   const pulled = first.rope === 'below' ? -1 : 1 // the cable runs to the thumb end of a rope, unless it comes from below
   const ropes = first.rope ? sides.map(() => { const group = new Group(); world.add(group); rod(0.01, 0.17, rubber, group); const knot = make(new SphereGeometry(0.017, 20, 14), rubber, group); knot.position.z = -0.085 * pulled; return group }) : []
   const cables = first.cable ? (first.rope ? [0, 1] : [0]).map(() => { const line = make(new CylinderGeometry(0.005, 0.005, 1, 8), rubber); line.castShadow = false; return line }) : []
@@ -118,7 +119,7 @@ export function buildFigure(name = '', { floor: platform = 2.1, head: worn, limb
   const box = (size, position, surface = pad, tilt = 0) => { const mesh = make(new BoxGeometry(...size), surface); mesh.position.set(...position); mesh.rotation.z = tilt; return mesh }
   const cushion = (length, width, position, tilt = 0) => { const mesh = make(new CapsuleGeometry(0.035, length - 0.07, 6, 20), pad); mesh.scale.z = width / 0.07; mesh.rotation.z = Math.PI / 2 + tilt; mesh.position.set(...position); return mesh }
   const followers = []; const tones = { steel, rubber, pad, yellow, red: material(PLATE[25][0], 0.55), blue: material(PLATE[20][0], 0.55), band: material('#2f9e6b', 0.7) }
-  const line = new Vector3(); const stretch = (mesh, from, to) => { line.subVectors(to, from); mesh.position.copy(from); mesh.quaternion.setFromUnitVectors(UP, line.normalize()) }
+  const line = new Vector3(), point = new Vector3(); const stretch = (mesh, from, to) => { line.subVectors(to, from); mesh.position.copy(from); mesh.quaternion.setFromUnitVectors(UP, line.normalize()) }
   // Machines are put together from these two parts. Both may move: a link is a round bar between two points, a block is a box or a cushion.
   ;(first.props || []).forEach(({ type, both, tone, r, size, worn: cuff }, index) => { if (type === 'link' || type === 'block') for (const side of both ? [1, -1] : [1]) {
     const at = ([x, y, z = 0]) => new Vector3(x, y, z * side); const link = type === 'link'; const soft = tone === 'pad' && !link
@@ -127,6 +128,8 @@ export function buildFigure(name = '', { floor: platform = 2.1, head: worn, limb
     mesh.userData.worn = cuff
     followers.push((pose) => { const prop = pose.props[index]; if (link) { const a = at(prop.a), b = at(prop.b); stretch(mesh, a, b); mesh.scale.y = a.distanceTo(b); mesh.position.lerp(b, 0.5) } else { mesh.position.copy(at(prop.at)); mesh.rotation.z = (soft ? Math.PI / 2 : 0) + prop.tilt * Math.PI / 180 } })
   } })
+  // Balls may be squashed a little, and move like the rest
+  ;(first.props || []).forEach(({ type, both, tone, r, squash = [1, 1, 1] }, index) => { if (type === 'ball') for (const side of both ? [1, -1] : [1]) { const mesh = make(new SphereGeometry(r, 40, 28), tones[tone]); mesh.scale.set(...squash); followers.push((pose) => { const { at, tilt = 0 } = pose.props[index]; mesh.position.set(at[0], at[1], (at[2] || 0) * side); mesh.rotation.z = tilt * Math.PI / 180 }) } })
   for (const prop of first.props || []) {
     const { type, x = 0, z = 0, height = 0 } = prop
     if (type === 'bench') { const width = prop.wide ? 1.0 : 0.27; if (prop.wide) box([prop.length, 0.08, width], [x, height - 0.04, z]); else cushion(prop.length, width, [x, height - 0.035, z]); for (const end of [-1, 1]) prop.wide ? [-0.4, 0.4].forEach((side) => box([0.05, height - 0.08, 0.05], [x + end * (prop.length / 2 - 0.05), (height - 0.08) / 2, side], rubber)) : (box([0.05, height - 0.06, 0.05], [x + end * (prop.length / 2 - 0.14), (height - 0.06) / 2, z], rubber), box([0.06, 0.04, 0.36], [x + end * (prop.length / 2 - 0.14), 0.02, z], rubber)) }
@@ -158,6 +161,8 @@ export function buildFigure(name = '', { floor: platform = 2.1, head: worn, limb
       limb.sole.place({ ankle: p.ankle, knee: p.knee, pitch: side.toes, turnout: side.turnout, rolled: side.rolled, ground: side.ground })
       // What each hand holds turns with it
       for (const thing of [bells[index], ropes[index]]) if (thing) { thing.position.copy(p.hand); thing.quaternion.setFromUnitVectors(SIDE, hand.thumb) }
+      // A kettlebell hangs from its handle, or lies against the back of the forearm where `hung` says so. One that both hands hold is at `bell`
+      if (now.kettle) { const own = index ? now.left?.hung || now.hung : now.hung; line.set(...(own || [0, -1, 0])); if (index) line.z *= -1; line.addScaledVector(hand.thumb, -line.dot(hand.thumb)).normalize().negate(); bells[index].quaternion.setFromRotationMatrix(basis.makeBasis(point.crossVectors(line, hand.thumb), line, hand.thumb)); if (now.bell && !index) bells[0].position.set(...now.bell) }
     })
     if (now.bar || now.handle) held.position.set(...(now.bar || now.handle).slice(0, 2), 0)
     if (now.single || now.kettlebell) { held.position.set(now.hands[0], now.hands[1], 0); if (now.single) { // its upper end is between the palms

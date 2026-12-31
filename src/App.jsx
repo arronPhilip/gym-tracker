@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Brand, Icon, Modal } from './components'
 import { download, key, lastTime, nameExercise, newDraft, newExercise, readDraft, readPlan, records, request, today, uid, writeDraft, writePlan } from './lib'
-import { EXERCISES, isTimed } from './exercises'
+import { EXERCISES, isTimed, timeOf } from './exercises'
 import { AuthBoundary } from './Auth'
 import { Overview } from './Overview'
 import { RestTimer, WorkoutEditor, WorkoutStart } from './Workout'
@@ -86,9 +86,10 @@ function TrainingApp({ user, onSignOut }) {
       if (format === 'json') download(JSON.stringify(exported, null, 2), `torsa-${today()}.json`)
       else {
         const cell = (value) => { let text = String(value ?? ''); if (typeof value === 'string' && /^[\s]*[=+\-@]/.test(text)) text = `'${text}`; return `"${text.replaceAll('"', '""')}"` }
+        const time = (name, reps) => ({ seconds: reps, minutes: reps * 60 })[timeOf(name)] ?? ''
         const rows = [['Date', 'Workout', 'Exercise', 'Set', 'Reps', 'Weight (kg)', 'Completed', 'Source', 'Seconds']]
-        for (const s of exported.sessions) for (const e of s.exercises) e.sets.forEach((set, i) => rows.push([s.date, s.name, e.name, i + 1, isTimed(e.name) ? '' : set.reps, set.weight, set.completed, 'Session', isTimed(e.name) ? set.reps : '']))
-        for (const w of exported.earlierExerciseLogs) rows.push([new Date(w.date).toISOString().slice(0, 10), w.exercise, w.exercise, `${w.sets} sets`, isTimed(w.exercise || '') ? '' : w.reps, w.weight, true, 'Earlier log', isTimed(w.exercise || '') ? w.reps : ''])
+        for (const s of exported.sessions) for (const e of s.exercises) e.sets.forEach((set, i) => rows.push([s.date, s.name, e.name, i + 1, isTimed(e.name) ? '' : set.reps, set.weight, set.completed, 'Session', time(e.name, set.reps)]))
+        for (const w of exported.earlierExerciseLogs) rows.push([new Date(w.date).toISOString().slice(0, 10), w.exercise, w.exercise, `${w.sets} sets`, isTimed(w.exercise || '') ? '' : w.reps, w.weight, true, 'Earlier log', time(w.exercise || '', w.reps)])
         download('\uFEFF' + rows.map((row) => row.map(cell).join(',')).join('\r\n'), `torsa-workouts-${today()}.csv`, 'text/csv;charset=utf-8')
       }
       setExportOpen(false); setNotice(format === 'json' ? 'Full data export downloaded.' : 'Workout CSV downloaded. Use JSON to include routines and bodyweight.')

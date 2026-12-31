@@ -26,7 +26,7 @@ export const oneRepMax = (set) => set.weight > 0 && set.reps >= 1 && set.reps <=
 /**
  * One row for each day an exercise was trained, oldest first: the best set, the most reps in a set,
  * the estimated one-rep max (or null) and the volume of all its completed sets that day. Timed exercises have seconds
- * for reps, so they have no one-rep max and no volume.
+ * or minutes for reps, so they have no one-rep max and no volume.
  */
 export function exerciseDays(sessions, name) {
   const days = new Map(); const wanted = key(name), timed = isTimed(name)
@@ -49,10 +49,11 @@ export const METRICS = {
   estimate: { label: 'Estimated one-rep max', title: 'Estimated one-rep max each day', format: kilos, value: (day) => day.estimate },
   volume: { label: 'Volume', title: 'Volume each day', format: kilos, value: (day) => day.volume },
   time: { label: 'Longest set', title: 'Longest set each day', format: (value) => `${formatNumber(value)} s`, value: (day) => day.mostReps, whole: true },
+  minutes: { label: 'Longest set', title: 'Longest set each day', format: (value) => `${formatNumber(value)} min`, value: (day) => day.mostReps, whole: true },
   reps: { label: 'Most reps', title: 'Most reps in one set each day', format: reps, value: (day) => day.mostReps, whole: true },
 }
-/** Weight says nothing about an exercise that never had any, so that one is measured in reps, or in seconds when it is `timed`. */
-export const metricsFor = (days, timed = false) => days.some((day) => day.weight > 0) ? timed ? ['weight', 'time'] : ['weight', 'estimate', 'volume'] : [timed ? 'time' : 'reps']
+/** Weight says nothing about an exercise that never had any, so that one is measured in reps, or in seconds or minutes when it is `timed` in them. */
+export const metricsFor = (days, timed) => { const time = timed === 'minutes' ? 'minutes' : 'time'; return days.some((day) => day.weight > 0) ? timed ? ['weight', time] : ['weight', 'estimate', 'volume'] : [timed ? time : 'reps'] }
 /** Chart points for a metric. Days it can't be worked out for are left out, not drawn as zero. */
 export const metricPoints = (days, metric) => days.map((day) => ({ date: day.date, value: METRICS[metric].value(day) })).filter((point) => point.value !== null)
 

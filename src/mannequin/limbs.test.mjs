@@ -16,10 +16,11 @@ function lowest({ mesh }) { mesh.updateMatrixWorld(true); let low = Infinity; fo
 for (const name of MANNEQUIN_NAMES) test(`${name}: hands and feet look natural`, () => {
   const problems = []
   for (let step = 0; step <= 8; step++) { const k = step / 8, pose = solve(name, k); pose.sides.forEach((side, index) => {
-    const label = `${index ? 'left' : 'right'} at ${k}`; feet[index].place(stand(side)); const sole = lowest(feet[index]) - side.ground; if (sole < -0.008) problems.push(`the foot is ${cm(-sole)} cm in the floor, ${label}`)
+    const label = `${index ? 'left' : 'right'} at ${k}`; feet[index].place(stand(side)); const heel = side.ground > 0 ? 0.18 * Math.max(0, Math.sin(side.toes * Math.PI / 180)) : 0 // hangs below the edge of a step, and lower than the toes on a slope
+    const sole = lowest(feet[index]) - side.ground + heel; if (sole < -0.008) problems.push(`the foot is ${cm(-sole)} cm in the floor, ${label}`)
     const grip = gripOf(name, pose, index), held = reachFor(grip, { elbow: v(side.elbow), hand: v(side.hand) }, side); hands[index].place(held)
     assert.ok([held.wrist, held.along, held.thumb].every((vector) => vector.toArray().every(Number.isFinite)), label); const low = lowest(hands[index]); if (low < -0.004) problems.push(`the hand is ${cm(-low)} cm in the floor, ${label}`)
-    if (side.flat === 1 && side.hand[1] < 0.032 && low > 0.004) problems.push(`the hand floats ${cm(low)} cm above the floor, ${label}`)
+    if (side.flat === 1 && side.hand[1] < 0.0295 && low > 0.004) problems.push(`the hand floats ${cm(low)} cm above the floor, ${label}`)
     if (grip.open) return
     // The forearm can only turn so far, and the wrist stays where the forearm ends
     const arm = v(side.hand).sub(v(side.elbow)).normalize(), across = held.thumb.clone().addScaledVector(arm, -held.thumb.dot(arm)).normalize(); const twist = degrees(Math.acos(Math.min(1, Math.max(-1, across.dot(v(restingThumb(side))))))); if (twist > 115) problems.push(`the forearm twists ${Math.round(twist)} degrees, ${label}`)

@@ -1,50 +1,56 @@
 // More movements: home and bodyweight training, resistance bands, and the rest of the gym. They work like the ones in `moves.js`.
 import { BONES, rad, mix, along, torso, near, hang, pulls, turn, STAND, BENCH, LIE, HINGE, hinge, lead, squat, press, pushed, under, racked, held, gently, curl, plank, hangFrom, leaning, onToes, beside, aim, toward, link, block, roll, cable, through, DECLINE, DECLINE_BENCH, crossed, skeleton, atLeast } from './kit.js'
 
-const GROUND = BONES.ankle, PALM = 0.029
-const FLOOR = { hip: [0.2, 0.12], lean: -90, feet: [0.62, GROUND, 0.17], knee: [0.3, 1, 0.1] }
+export const GROUND = BONES.ankle, PALM = 0.029
+export const FLOOR = { hip: [0.2, 0.12], lean: -90, feet: [0.62, GROUND, 0.17], knee: [0.3, 1, 0.1] }
 /** Hands on the hips, for a body that stays more or less upright. */
-const onHips = ({ hip }) => ({ hands: [hip[0] + 0.02, hip[1] + 0.09, 0.17], elbow: [-0.5, 0, 1] })
+export const onHips = ({ hip }) => ({ hands: [hip[0] + 0.02, hip[1] + 0.09, 0.17], elbow: [-0.5, 0, 1] })
 /** Hands together in front of the chest. The body may have moved to one side. */
-const clasped = (body, f = 0.24, u = -0.13) => { const at = near(body, f, u), side = body.side || 0; return { hands: [...at, side + 0.045], elbow: [0.1, -1, 0.5], left: { hands: [...at, 0.045 - side], elbow: [0.1, -1, 0.5] } } }
+export const clasped = (body, f = 0.24, u = -0.13) => { const at = near(body, f, u), side = body.side || 0; return { hands: [...at, side + 0.045], elbow: [0.1, -1, 0.5], left: { hands: [...at, 0.045 - side], elbow: [0.1, -1, 0.5] } } }
 /** A stretched band between two points, or one on each side. */
-const band = (a, b, both = true) => link(a, b, 0.009, 'band', both)
+export const band = (a, b, both = true) => link(a, b, 0.009, 'band', both)
 /** A band that the feet stand on, coming up beside them. `z` is where it leaves the floor. */
-const underfoot = (x, z = 0.205) => [link([x, 0.012, 0.115 - z], [x, 0.012, z - 0.115], 0.009, 'band', false), link([x, 0.012, z - 0.015], [x, 0.012, z], 0.009, 'band')]
+export const underfoot = (x, z = 0.205) => [link([x, 0.012, 0.115 - z], [x, 0.012, z - 0.115], 0.009, 'band', false), link([x, 0.012, z - 0.015], [x, 0.012, z], 0.009, 'band')]
 /** Straight arms swung from hanging down (0) to straight ahead (90) and overhead (180). */
-const armsAt = (body, degrees, z = 0.2, reach = 0.6) => { const { shoulder } = torso(body); return [shoulder[0] + reach * Math.sin(rad(degrees)), shoulder[1] - reach * Math.cos(rad(degrees)), z] }
+export const armsAt = (body, degrees, z = 0.2, reach = 0.6) => { const { shoulder } = torso(body); return [shoulder[0] + reach * Math.sin(rad(degrees)), shoulder[1] - reach * Math.cos(rad(degrees)), z] }
 
 /** On hands and knees. */
-const CRAWL = { hip: [-0.2, 0.5], lean: 81, feet: [-0.618, 0.041, 0.1], toes: -172, knee: [0.5, -1, 0], hands: [0.3, PALM, 0.2], elbow: [-1, 0, 0.35], flat: true }
+export const CRAWL = { hip: [-0.2, 0.5], lean: 81, feet: [-0.618, 0.041, 0.1], toes: -172, knee: [0.5, -1, 0], hands: [0.3, PALM, 0.2], elbow: [-1, 0, 0.35], flat: true }
 /** The right leg of `CRAWL`, bent at a right angle and lifted behind the body (`back`) or out to the side (`out`), in degrees. */
-function bentLeg(back, out = 0) {
+export function bentLeg(back, out = 0) {
   const slope = back - 4 * Math.max(0, 1 - back / 30) // kneeling, the ankle lies a little lower than the knee
   const up = Math.cos(rad(out)), wide = Math.sin(rad(out)); const { hip } = CRAWL; const thigh = [-Math.sin(rad(back)), -Math.cos(rad(back)) * up, wide], shin = [-Math.cos(rad(slope)), Math.sin(rad(slope)), 0]
   return { feet: [hip[0] + 0.43 * thigh[0] + 0.42 * shin[0], hip[1] + 0.43 * thigh[1] + 0.42 * shin[1], BONES.hipHalf + 0.43 * thigh[2]], knee: thigh.map((value, i) => value - shin[i]) }
 }
 /** Lying on the back with straight legs raised by some degrees. */
-const legsUp = ([x, y], degrees, reach = 0.835) => ({ feet: [x + reach * Math.cos(rad(degrees)), y + reach * Math.sin(rad(degrees)), 0.075], toes: degrees + 42, knee: [0, 1, 0] })
-const ON_FLOOR = { hands: [0.13, 0.029, 0.3], elbow: [0, -0.2, 1], flat: true }
+export const legsUp = ([x, y], degrees, reach = 0.835) => ({ feet: [x + reach * Math.cos(rad(degrees)), y + reach * Math.sin(rad(degrees)), 0.075], toes: degrees + 42, knee: [0, 1, 0] })
+export const ON_FLOOR = { hands: [0.13, 0.029, 0.3], elbow: [0, -0.2, 1], flat: true }
 /** Knees on the floor and a straight body from there up, `degrees` from the floor. */
-const fromKnees = (degrees, [x, y] = [-0.5, 0.065]) => ({ hip: [x + 0.43 * Math.cos(rad(degrees)), y + 0.43 * Math.sin(rad(degrees))], lean: 90 - degrees })
+export const fromKnees = (degrees, [x, y] = [-0.5, 0.065]) => ({ hip: [x + 0.43 * Math.cos(rad(degrees)), y + 0.43 * Math.sin(rad(degrees))], lean: 90 - degrees })
 
 /** Lines on the floor that slide by, so that a body walking on the spot is seen to move. They run across x, or along it. */
-const linesAcross = (gone, gap = 0.6) => [-3, -2, -1, 0, 1, 2, 3].map((n) => { const x = n * gap - gone % gap; const wide = 0.5 * Math.sqrt(Math.max(0.0001, 1.75 ** 2 - x * x)); return link([x, 0.002, -wide], [x, 0.002, wide], 0.006, 'rubber', false) })
-const linesAlong = (gone, gap = 0.4) => [-3, -2, -1, 0, 1, 2, 3].map((n) => { const z = n * gap - gone % gap; const wide = 0.4 * Math.sqrt(Math.max(0.0001, 1.2 ** 2 - z * z)); return link([-wide, 0.002, z], [wide, 0.002, z], 0.006, 'rubber', false) })
+export const linesAcross = (gone, gap = 0.6) => [-3, -2, -1, 0, 1, 2, 3].map((n) => { const x = n * gap - gone % gap; const wide = 0.5 * Math.sqrt(Math.max(0.0001, 1.75 ** 2 - x * x)); return link([x, 0.002, -wide], [x, 0.002, wide], 0.006, 'rubber', false) })
+export const linesAlong = (gone, gap = 0.4) => [-3, -2, -1, 0, 1, 2, 3].map((n) => { const z = n * gap - gone % gap; const wide = 0.4 * Math.sqrt(Math.max(0.0001, 1.2 ** 2 - z * z)); return link([-wide, 0.002, z], [wide, 0.002, z], 0.006, 'rubber', false) })
 
 /** A walking foot at a moment of its stride, seen from the moving hips: on the ground until `lift`, then through the air to the next step. */
-function stride(t, size, lift, { height = 0.1, ahead = 0.25, toes = [-32, 12] } = {}) {
+export function stride(t, size, lift, { height = 0.1, ahead = 0.25, toes = [-32, 12] } = {}) {
   const at = ((t % 1) + 1) % 1; const [go, y, turned] = through(at, [[0, [0, 0, toes[1] * 0.5]], [0.08, [0, 0, 0]], [lift - 0.18, [0, 0, 0]], [lift, [0.03, height * 0.55, toes[0]]], [(lift + 1) / 2 + 0.04, [0.55, height, toes[0] * 0.2]], [1, [1, 0, toes[1] * 0.5]]])
   return { x: go * size - at * size + ahead, y, toes: turned }
 }
 
 /** A barbell from the floor to the shoulders in one pull. */
-function cleaned(k) {
+export function cleaned(k) {
   return through(k, [...pulls([0, 0.3, 0.41, 0.46, 0.5]), ...turnedOver([0.6, 0.715, 0.94], { hip: [-0.11, 0.79], lean: 5 }), [1, racked({ hip: [-0.03, 0.92], lean: 0 })]])
 }
+/** Where the elbow points while it goes from beside the bar, under it, to the front. It turns evenly about the line from the shoulder to the hand. */
+function around(body, hands, share) {
+  const { shoulder } = torso(body); const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; const unit = (v) => v.map((value) => value / Math.hypot(...v)); const line = unit([hands[0] - shoulder[0], hands[1] - shoulder[1], hands[2] - BONES.shoulderHalf])
+  const down = toward(body, 0, -1, 0); const u = unit(down.map((value, i) => value - dot(down, line) * line[i])); const v = [line[1] * u[2] - line[2] * u[1], line[2] * u[0] - line[0] * u[2], line[0] * u[1] - line[1] * u[0]]; const angle = (pole) => Math.atan2(dot(pole, v), dot(pole, u))
+  const turned = mix(angle(toward(body, -0.07, -0.4, 0.91)), angle(toward(body, 1, 0.1, 0.4)), share); return u.map((value, i) => value * Math.cos(turned) + v[i] * Math.sin(turned))
+}
 /** From the last of the pull to the shoulders: the elbows go up and then swing round in front of the bar, while the body drops to catch it in `low`. */
-function turnedOver([high, round, caught], low) {
-  const swung = (share) => { const body = { hip: mix([-0.03, 0.91], low.hip, gently(0, 1, share)), lean: mix(-2, low.lean, share) }; const ahead = rad(mix(-10, 96, share)), out = rad(mix(66, 20, share)); return { ...held({ ...body, hands: [...near(body, mix(0.17, 0.12, share), 0), mix(0.27, 0.3, share)], elbow: [Math.sin(ahead) * Math.cos(out), -Math.cos(ahead) * Math.cos(out), Math.sin(out)] }), rack: gently(0.1, 1, share) } }
+export function turnedOver([high, round, caught], low) {
+  const swung = (share) => { const body = { hip: mix([-0.03, 0.91], low.hip, gently(0, 1, share)), lean: mix(-2, low.lean, share) }; const hands = [...near(body, mix(0.172, 0.12, share), 0), mix(0.27, 0.3, share)]; return { ...held({ ...body, hands, elbow: around(body, hands, share) }), bar: near(body, mix(0.172, 0.095, share), 0.065 * share ** 3), rack: gently(0.1, 1, share) } }
   return [[high, held({ hip: [-0.03, 0.925], lean: -3, hands: [0.13, 1.13, 0.27], elbow: [-0.3, 0.4, 1] })], ...[0, 0.2, 0.4, 0.6, 0.8].map((share) => [mix(round, caught, share), swung(share)]), [caught, racked(low)]]
 }
 

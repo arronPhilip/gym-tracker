@@ -5,8 +5,8 @@ import { BONES } from './kit.js'
 import { isLoop, MANNEQUIN_NAMES, progressAt, repSeconds, solve } from './poses.js'
 
 const distance = (a, b) => Math.hypot(...a.map((value, index) => value - b[index]))
-// Longer repetitions have quick parts, such as a jump, so they are looked at in smaller steps
-const stepsFor = (name) => { const count = repSeconds(name) > 3.6 ? 120 : 20; return Array.from({ length: count + 1 }, (_, index) => index / count) }
+// Longer repetitions and endless ones have quick parts, such as a jump, so they are looked at in smaller steps
+const stepsFor = (name) => { const count = repSeconds(name) > 3.6 || isLoop(name) ? 120 : 20; return Array.from({ length: count + 1 }, (_, index) => index / count) }
 for (const name of MANNEQUIN_NAMES) test(`${name}: the mannequin can hold every position`, () => {
   assert.ok(findExercise(name), 'is in the exercise library')
   let previous
